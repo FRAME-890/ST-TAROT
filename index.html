@@ -55,9 +55,11 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--star);bor
 <div class="row left"><button type="button" class="btn" id="daily">เปิดไพ่ประจำวัน</button></div>
 <textarea id="q" rows="3" maxlength="200" placeholder="เช่น งานที่กำลังทำอยู่จะไปได้ดีไหม (เว้นว่างได้ถ้าอยากดูภาพรวม)"></textarea>
 <div class="row left ex"><button type="button" class="chip" data-ex="ความรักช่วงนี้จะเป็นอย่างไร">ความรักช่วงนี้จะเป็นอย่างไร</button><button type="button" class="chip" data-ex="งานที่ทำอยู่จะไปได้ดีไหม">งานที่ทำอยู่จะไปได้ดีไหม</button><button type="button" class="chip" data-ex="การเงินเดือนหน้าเป็นอย่างไร">การเงินเดือนหน้าเป็นอย่างไร</button></div>
+<p class="meta" id="understood" aria-live="polite"></p>
 <h3>หมวดคำถาม</h3><div class="row left" id="topics"></div>
 <h3>รูปแบบการวางไพ่</h3><div class="spreads" id="spreads"></div>
 <label><input type="checkbox" id="useRev" checked> ใช้ไพ่กลับหัวด้วย</label>
+<label id="autoRow" hidden><input type="checkbox" id="auto_ai" checked> ให้ AI ตอบคำถามทันทีเมื่อเปิดไพ่ (ส่งคำถามให้ Claude และใช้โควตาของคุณ)</label>
 <div class="row"><button type="button" class="btn main" id="go">สับไพ่</button></div>
 </section>
 <section class="step" id="step2" hidden>
@@ -66,8 +68,9 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--star);bor
 <div class="row"><button type="button" class="btn" id="back1">แก้คำถาม</button><button type="button" class="btn" id="shuf">สับใหม่</button><button type="button" class="btn" id="auto">สุ่มที่เหลือให้</button><button type="button" class="btn main" id="reveal">เปิดไพ่</button></div>
 </section>
 <section class="step" id="step3" hidden>
+<section class="sum" id="ai" hidden><h3>AI ตอบคำถามของคุณ</h3><p class="meta">คำถามและไพ่จะถูกส่งให้ Claude และใช้โควตาของผู้ที่กด</p><div id="aiLog" aria-live="polite"></div><p class="meta" id="aiNote"></p><button type="button" class="btn main" id="aiGo">ตีความด้วย AI</button><form id="follow" hidden><input id="fq" maxlength="200" placeholder="ถามต่อจากไพ่ชุดนี้" aria-label="ถามต่อ"><button class="btn" id="send">ถาม</button></form></section>
 <div id="result"></div>
-<section class="sum" id="ai" hidden><h3>ให้ AI ตีความตามคำถามของคุณ</h3><p class="meta">คำถามและไพ่จะถูกส่งให้ Claude และใช้โควตาของผู้ที่กด</p><div id="aiLog" aria-live="polite"></div><p class="meta" id="aiNote"></p><button type="button" class="btn main" id="aiGo">ตีความด้วย AI</button><form id="follow" hidden><input id="fq" maxlength="200" placeholder="ถามต่อจากไพ่ชุดนี้" aria-label="ถามต่อ"><button class="btn" id="send">ถาม</button></form></section>
+
 <textarea id="copyBox" rows="6" hidden aria-label="ข้อความผลทำนาย"></textarea>
 <div class="row"><button type="button" class="btn" id="copy">คัดลอกผล</button><button type="button" class="btn main" id="again">ถามคำถามใหม่</button></div>
 </section>
@@ -231,6 +234,49 @@ Pentacles:`รักที่มีอนาคตจับต้องได้
 ดูแลกันด้วยการกระทำ|จัดการงานได้ครบและอบอุ่น|บริหารเงินบ้านได้ดี
 คู่ที่มั่นคงและพึ่งพาได้|ถึงระดับที่มีอำนาจและผลงาน|การเงินแข็งแรง ลงทุนอย่างรอบคอบ`};
 DECK.forEach(c=>{if(c.suit==='Major')return;const i=DECK.filter(x=>x.suit===c.suit).indexOf(c);[c.love,c.work,c.money]=EXTRA[c.suit].split('\n')[i].split('|')});
+// เข้าใจรูปแบบคำถาม แล้วตอบให้ตรงก่อนอธิบายไพ่
+const KIND={crisis:'เรื่องที่อยากให้คุณมีคนอยู่ข้าง ๆ',lottery:'ถามเลขหรือการพนัน',medical:'ถามเรื่องอาการป่วย',choice:'เปรียบเทียบสองทางเลือก',when:'ถามช่วงเวลา',should:'ถามว่าควรทำหรือไม่',feeling:'ถามความรู้สึกของอีกคน',why:'ถามสาเหตุ',how:'ถามวิธีหรือความเป็นไป',yesno:'ถามว่าใช่หรือไม่',open:'คำถามปลายเปิด'};
+function analyze(q){
+ q=(q||'').trim().replace(/[?？\s]+$/,'').replace(/\s*(ครับ|ค่ะ|คะ|จ๊ะ|นะ)$/,'');
+ const r=k=>({kind:k});
+ if(/อยากตาย|ฆ่าตัวตาย|ทำร้ายตัวเอง|ไม่อยากอยู่(แล้ว|ต่อ|บนโลก)|ไม่อยากมีชีวิต/.test(q))return r('crisis');
+ if(/หวย|ลอตเตอรี่|สลาก|เลขเด็ด|พนัน|บอลคู่/.test(q))return r('lottery');
+ if(/มะเร็ง|โรค|ป่วย|ผ่าตัด|ตั้งครรภ์|ท้องไหม|จะตาย/.test(q))return r('medical');
+ const m=q.replace(/หรือ(เปล่า|ไม่|ยัง)/g,'').match(/^(.+?)\s*หรือ(?:ว่า)?\s*(.+?)$/);
+ if(m){const clean=s=>s.replace(/^(ฉัน|เรา|ผม|หนู)?\s*(ควร(จะ)?|จะ)?\s*(เลือก)?\s*/,'').replace(/\s*(ดีกว่ากัน|ดีกว่า|ดี|ไหม|มั้ย)+$/,'').trim();const a=clean(m[1]),b=clean(m[2]);if(a&&b&&!/^(ไม่|อะไร)/.test(b))return{kind:'choice',a,b}}
+ if(/เมื่อไหร่|เมื่อไร|ตอนไหน|อีกนานไหม|กี่(วัน|เดือน|ปี)/.test(q))return r('when');
+ if((/ควร.*(ไหม|มั้ย|หรือ|ดี)/.test(q)||/ดี(ไหม|มั้ย)/.test(q)&&!/(ได้|จะ|ออกมา)ดี(ไหม|มั้ย)/.test(q))&&!/ควร.*(อย่างไร|ยังไง|อะไร)/.test(q))return r('should');
+ if(/(เขา|เธอ|แฟน|คนคุย|เค้า).*(คิด|รู้สึก|ชอบ|รัก|คิดถึง)/.test(q))return r('feeling');
+ if(/ทำไม|เพราะอะไร|สาเหตุ/.test(q))return r('why');
+ if(/ไหม|มั้ย|มั๊ย|หรือเปล่า|รึเปล่า|หรือไม่|หรือยัง|ป่าว/.test(q))return{kind:'yesno',bad:/ตกงาน|เลิกกัน|บอกเลิก|นอกใจ|มีคนอื่น|สอบตก|ขาดทุน|โดนไล่|ล้มเหลว|เจ๊ง|ถูกทิ้ง|โดนทิ้ง|เสียเงิน|โดนโกง/.test(q)};
+ if(/อย่างไร|ยังไง|เป็นไง/.test(q))return r('how');
+ return r('open')}
+const val=x=>{const s=DECK[x.id].sc;return x.rev?(s>0?-.3:s<0?-.4:-.3):s};
+const nm=x=>`${DECK[x.id].th}${x.rev?' (กลับหัว)':''}`;
+const mean=x=>x.rev?DECK[x.id].rev:DECK[x.id].up;
+function direct(r){
+ const a=analyze(r.q),c=r.cards,n=c.length;if(!r.q)return null;
+ // ไพ่ที่ตอบคำถาม: ตำแหน่งผลลัพธ์ของแต่ละการวาง
+ const key=r.spread==='choice'?c[0]:c[n-1];
+ const v=(c.reduce((s,x)=>s+val(x),0)+val(key)*2)/(n+2),lv=v>.35?1:v<-.2?-1:0;
+ const why=`ไพ่ที่ชี้คำตอบคือ ${nm(key)}: ${mean(key)}`;
+ if(a.kind==='lottery')return['ไพ่บอกเลขหรือผลพนันไม่ได้','ไม่มีไพ่ใบไหนทำนายผลสุ่มได้ ถ้าเรื่องเงินกำลังกดดัน ลองถามว่า “ควรจัดการเงินช่วงนี้อย่างไร”'];
+ if(a.kind==='medical')return['เรื่องอาการป่วย ให้แพทย์เป็นคนตอบ','ไพ่วินิจฉัยหรือบอกผลการรักษาไม่ได้ ควรพบแพทย์ ส่วนไพ่ด้านล่างใช้ทบทวนเรื่องกำลังใจได้เท่านั้น'];
+ if(a.kind==='choice'){
+  if(r.spread!=='choice')return[`เทียบ “${a.a}” กับ “${a.b}”`,'การวางแบบนี้เทียบสองทางไม่ได้ ลองถามใหม่โดยเลือกการวางแบบ “ทางเลือก”'];
+  const d=val(c[1])-val(c[2]),w=d>0?[a.a,c[1]]:[a.b,c[2]];
+  return d===0?['สองทางนี้ไพ่ให้น้ำหนักใกล้กัน',`${a.a}: ${nm(c[1])} คือ ${mean(c[1])} · ${a.b}: ${nm(c[2])} คือ ${mean(c[2])}`]:[val(w[1])>0?`ไพ่เอนไปทาง “${w[0]}”`:`“${w[0]}” ติดขัดน้อยกว่า แต่ยังต้องระวัง`,`${a.a}: ${nm(c[1])} คือ ${mean(c[1])} · ${a.b}: ${nm(c[2])} คือ ${mean(c[2])}`]}
+ if(a.kind==='when'){const s=DECK[key.id].suit,t={Wands:'ค่อนข้างเร็ว ราวไม่กี่วันถึงไม่กี่สัปดาห์',Swords:'ราวไม่กี่สัปดาห์ และอาจมาแบบกะทันหัน',Cups:'ราวหลายสัปดาห์ถึงไม่กี่เดือน',Pentacles:'ใช้เวลาหลายเดือน',Major:'ยังกำหนดช่วงชัดไม่ได้ ขึ้นกับจุดเปลี่ยนสำคัญที่ต้องผ่านก่อน'}[s];
+  return[key.rev?'น่าจะช้ากว่าที่หวัง':s==='Major'?'ยังไม่มีช่วงเวลาที่ชัด':'ช่วงเวลา: '+t,`${key.rev?'ไพ่กลับหัวสื่อถึงความล่าช้า กรอบเดิมคือ'+t+' · ':s==='Major'?t+' · ':''}${why} (เป็นการตีความตามธรรมเนียมไพ่ ไม่ใช่กำหนดที่แน่นอน)`]}
+ if(a.kind==='should')return[['ยังไม่ควรรีบ','ทำได้ แต่ควรมีเงื่อนไขและแผนสำรอง','ไพ่สนับสนุนให้ทำ'][lv+1],why];
+ if(a.kind==='yesno'){if(a.bad)return[['มีสัญญาณที่ควรระวังเรื่องที่คุณกังวล','ยังไม่ชัด ขึ้นกับการรับมือของคุณ','ไพ่ไม่ค่อยชี้ว่าเรื่องที่กังวลจะเกิด'][lv+1],why];
+  return[['คำตอบเอนไปทาง “ยังไม่ใช่”','คำตอบยังก้ำกึ่ง','คำตอบเอนไปทาง “ใช่”'][lv+1],why]}
+ if(a.kind==='feeling'){const x=r.spread==='love'?c[1]:key;return[`ภาพความรู้สึกของอีกฝ่าย: ${DECK[x.id].kw}${x.rev?' แต่ยังติดขัด':''}`,`จาก ${nm(x)}: ${mean(x)} ไพ่สะท้อนมุมให้คิด การถามเจ้าตัวคือคำตอบที่แน่ที่สุด`]}
+ if(a.kind==='why')return[`ต้นเรื่องเกี่ยวกับ: ${DECK[c[0].id].kw}`,`จาก ${nm(c[0])}: ${mean(c[0])}`];
+ const t=r.topic==='love'||r.topic==='work'||r.topic==='money'?DECK[key.id][r.topic]:mean(key);
+ return[['ช่วงนี้มีแรงต้าน ควรรับมืออย่างระวัง','มีทั้งโอกาสและเรื่องต้องจัดการ','ภาพรวมไปในทางดี'][lv+1],`${nm(key)}: ${key.rev?'ด้านนี้ยังติดขัด · '+mean(key):t}`]}
+const positions=r=>{const sp=SPREADS.find(s=>s.id===r.spread),a=analyze(r.q);return r.spread==='choice'&&a.kind==='choice'?[sp.pos[0],'ทาง: '+a.a,'ทาง: '+a.b,sp.pos[3]]:sp.pos};
+const CRISIS='<section class="sum"><h3>ตอนนี้ขอพักเรื่องไพ่ไว้ก่อน</h3><p>สิ่งที่คุณเขียนฟังดูหนักมาก และคุณไม่จำเป็นต้องรับมือคนเดียว</p><p>โทรสายด่วนสุขภาพจิต <b>1323</b> ได้ตลอด 24 ชั่วโมง หรือถ้ากำลังอยู่ในอันตราย โทร <b>1669</b> ทันที</p><p>ถ้าทำได้ ตอนนี้ลองโทรหรือส่งข้อความหาคนที่ไว้ใจให้มาอยู่ด้วย</p></section>';
 const $=s=>document.querySelector(s);
 const TOPICS={general:'ภาพรวม',love:'ความรัก',work:'การงาน / การเรียน',money:'การเงิน',health:'สุขภาพใจ'};
 const SPREADS=[
@@ -253,15 +299,15 @@ const face=(c,rev)=>`<div class="face s-${c.suit}${rev?' rev':''}"><span class="
 const esc=s=>s.replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 const rand=n=>{const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n};
 function shuffle(){const a=DECK.map(c=>({id:c.id,rev:$('#useRev').checked&&rand(2)===1}));for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-let S={topic:'general',spread:'three',q:'',deck:[],picks:[],topicTouched:false},current=null;
+let S={topic:'general',spread:'three',q:'',deck:[],picks:[],topicTouched:false,spreadTouched:false},current=null;
 const spread=()=>SPREADS.find(s=>s.id===S.spread);
 function step(n){document.querySelectorAll('.step').forEach(e=>e.hidden=e.id!=='step'+n);document.querySelectorAll('.progress li').forEach((e,i)=>e.classList.toggle('on',i<n));window.scrollTo({top:0})}
 function chips(){
  $('#topics').innerHTML=Object.entries(TOPICS).map(([k,v])=>`<button type="button" class="chip" data-t="${k}" aria-pressed="${S.topic===k}">${v}</button>`).join('');
  $('#spreads').innerHTML=SPREADS.map(s=>`<button type="button" class="spread" data-s="${s.id}" aria-pressed="${S.spread===s.id}"><b>${s.name}</b><small>${s.pos.length} ใบ · ${s.desc}</small></button>`).join('')}
-function guess(q){if(/รัก|แฟน|คนคุย|ชอบเขา|โสด|แต่งงาน/.test(q))return'love';if(/งาน|เรียน|สอบ|อาชีพ|สมัคร|เจ้านาย|โปรเจก/.test(q))return'work';if(/เงิน|หนี้|ลงทุน|รายได้|ขายของ|ร้าน/.test(q))return'money';if(/สุขภาพ|เครียด|เหนื่อย|นอน/.test(q))return'health';return null}
+function guess(q){if(/รัก|แฟน|คนคุย|คิดยังไงกับ|ทักมา|ชอบเขา|โสด|แต่งงาน/.test(q))return'love';if(/งาน|ลาออก|เรียน|สอบ|อาชีพ|สมัคร|เจ้านาย|โปรเจก/.test(q))return'work';if(/เงิน|หนี้|ลงทุน|รายได้|ขายของ|ร้าน/.test(q))return'money';if(/สุขภาพ|เครียด|เหนื่อย|นอน/.test(q))return'health';return null}
 function drawTable(){
- const p=spread().pos,left=p.length-S.picks.length;
+ const p=positions({q:S.q,spread:S.spread}),left=p.length-S.picks.length;
  $('#pickMsg').textContent=left?`เลือกอีก ${left} ใบ · ตำแหน่งถัดไป: ${p[S.picks.length]}`:'ครบแล้ว กดเปิดไพ่ได้เลย';
  $('#slots').innerHTML=p.map((n,i)=>`<button type="button" class="slot${S.picks[i]!=null?' full':''}" data-i="${i}" ${S.picks[i]==null?'disabled':''} aria-label="${n}${S.picks[i]!=null?' แตะเพื่อคืนไพ่':''}"><span class="back"></span><small>${i+1}. ${n}</small></button>`).join('');
  $('#fan').innerHTML=S.deck.map((c,i)=>`<button type="button" class="back${S.picks.includes(i)?' taken':''}" data-d="${i}" aria-label="ไพ่คว่ำใบที่ ${i+1}" ${S.picks.includes(i)||!left?'disabled':''}></button>`).join('');
@@ -283,10 +329,11 @@ function summary(r){
  return{tone:tone[0],html:out.map(x=>`<p>${x}</p>`).join('')}}
 function render(r){
  current=r;const sp=SPREADS.find(s=>s.id===r.spread),s=summary(r);
- let yn='';if(sp.id==='one'){const x=r.cards[0],c=DECK[x.id],v=x.rev?(c.sc>0?0:c.sc):c.sc;yn=`<div class="yn">ใช่หรือไม่: <b>${v>0?'ใช่':v<0?'ยังไม่ใช่':'ยังไม่แน่ชัด'}</b></div>`}
+ const ans=direct(r),pos=positions(r),kind=analyze(r.q).kind;$('#copy').hidden=false;
+ const yn=ans?`<div class="yn"><p class="meta">คำตอบจากไพ่</p><b>${esc(ans[0])}</b><p>${esc(ans[1])}</p></div>`:'';
  $('#result').innerHTML=`<p class="meta">${TOPICS[r.topic]} · ${sp.name}</p><h2>${r.q?'“'+esc(r.q)+'”':'คำทำนายภาพรวมของคุณ'}</h2>${yn}`+
- r.cards.map((x,i)=>{const c=DECK[x.id],t=topicLine(c,r.topic);return `<article style="--d:${Math.min(i,5)*.15}s">${face(c,x.rev)}<div><p class="meta">${i+1}. ${sp.pos[i]}</p><h3>${c.th} <span>${c.en} · ${x.rev?'กลับหัว':'หัวตั้ง'}</span></h3><p class="kw">${c.kw}</p><p>${x.rev?c.rev:c.up}</p>${t?`<p><b>${TOPICS[r.topic]}:</b> ${x.rev&&r.topic!=='health'?'พลังด้านนี้ยังติดขัด เมื่อคลี่คลายแล้ว: ':''}${t}</p>`:''}</div></article>`}).join('')+
- `<section class="sum"><h3>สรุปคำทำนาย</h3>${s.html}${r.topic==='health'?'<p class="meta">ไพ่ไม่ใช่การวินิจฉัย หากมีอาการหรือกังวลเรื่องสุขภาพ ควรพบแพทย์หรือผู้เชี่ยวชาญ</p>':''}</section>`;
+ r.cards.map((x,i)=>{const c=DECK[x.id],t=topicLine(c,r.topic);return `<article style="--d:${Math.min(i,5)*.15}s">${face(c,x.rev)}<div><p class="meta">${i+1}. ${esc(pos[i])}</p><h3>${c.th} <span>${c.en} · ${x.rev?'กลับหัว':'หัวตั้ง'}</span></h3><p class="kw">${c.kw}</p><p>${x.rev?c.rev:c.up}</p>${t?`<p><b>${TOPICS[r.topic]}:</b> ${x.rev&&r.topic!=='health'?'พลังด้านนี้ยังติดขัด เมื่อคลี่คลายแล้ว: ':''}${t}</p>`:''}</div></article>`}).join('')+
+ (['lottery','medical','choice'].includes(kind)?'':`<section class="sum"><h3>สรุปคำทำนาย</h3>${s.html}${r.topic==='health'?'<p class="meta">ไพ่ไม่ใช่การวินิจฉัย หากมีอาการหรือกังวลเรื่องสุขภาพ ควรพบแพทย์หรือผู้เชี่ยวชาญ</p>':''}</section>`);
  $("#copyBox").hidden=true;aiBox();step(3)}
 const KEY='tarot-history';let mem=[];
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||mem}catch{return mem}};
@@ -297,40 +344,43 @@ function library(){const q=$('#search').value.trim().toLowerCase();const list=DE
 function view(v){document.querySelectorAll('.view').forEach(e=>e.hidden=e.id!=='v-'+v);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));if(v==='history')history_()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.v)view(d.v);
- else if(d.t){S.topic=d.t;S.topicTouched=true;chips()}
- else if(d.s){S.spread=d.s;chips()}
+ else if(d.t){S.topic=d.t;S.topicTouched=true;understand()}
+ else if(d.s){S.spread=d.s;S.spreadTouched=true;chips()}
  else if(d.d!=null){if(S.picks.length<spread().pos.length){S.picks.push(+d.d);const y=$('#fan').scrollTop;drawTable();$('#fan').scrollTop=y}}
  else if(d.i!=null){S.picks.splice(+d.i,1);drawTable()}
  else if(d.h!=null){render(load()[+d.h]);view('read')}
  else if(d.f){filter=d.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));library()}
  else if(d.c!=null){const c=DECK[+d.c];$('#detail').innerHTML=`${face(c)}<h3>${c.th} <span>${c.en}</span></h3><p class="kw">${c.kw}</p><p><b>หัวตั้ง:</b> ${c.up}</p><p><b>กลับหัว:</b> ${c.rev}</p><p><b>ความรัก:</b> ${c.love}</p><p><b>การงาน:</b> ${c.work}</p><p><b>การเงิน:</b> ${c.money}</p><button type="button" class="btn" id="close">ปิด</button>`;$('#modal').showModal()}
  else if(b.id==='close')$('#modal').close();
- else if(d.ex){$('#q').value=d.ex;S.topicTouched=false;S.topic=guess(d.ex)||'general';chips()}
+ else if(d.ex){$('#q').value=d.ex;S.topicTouched=false;S.topic=guess(d.ex)||'general';understand()}
  else if(b.id==='daily'){daily()}
- else if(b.id==='go'){S.q=$('#q').value.trim();reshuffle();step(2)}
+ else if(b.id==='go'){S.q=$('#q').value.trim();if(analyze(S.q).kind==='crisis'){current=null;$('#result').innerHTML=CRISIS;$('#ai').hidden=true;$('#copy').hidden=true;step(3)}else{reshuffle();step(2)}}
  else if(b.id==='shuf')reshuffle();
  else if(b.id==='auto'){const n=spread().pos.length;while(S.picks.length<n){const i=rand(78);if(!S.picks.includes(i))S.picks.push(i)}drawTable()}
  else if(b.id==='back1')step(1);
- else if(b.id==='reveal'){const r={at:Date.now(),q:S.q,topic:S.topic,spread:S.spread,cards:S.picks.map(i=>S.deck[i])};save([r,...load()].slice(0,30));render(r)}
- else if(b.id==='again'){$('#q').value='';S.topicTouched=false;S.topic='general';chips();step(1)}
- else if(b.id==='copy'){const sp=SPREADS.find(s=>s.id===current.spread);const t=`ดูดวงไพ่ทาโร่\n${current.q||'ภาพรวม'}\n`+current.cards.map((x,i)=>{const c=DECK[x.id];return`${i+1}. ${sp.pos[i]}: ${c.th} (${x.rev?'กลับหัว':'หัวตั้ง'}) ${x.rev?c.rev:c.up}`}).join('\n')+`\nสรุป: ${summary(current).tone}`;
+ else if(b.id==='reveal'){const r={at:Date.now(),q:S.q,topic:S.topic,spread:S.spread,cards:S.picks.map(i=>S.deck[i])};save([r,...load()].slice(0,30));render(r);autoAsk()}
+ else if(b.id==='again'){$('#q').value='';S.topicTouched=S.spreadTouched=false;S.topic='general';S.spread='three';understand();step(1)}
+ else if(b.id==='copy'){const sp=SPREADS.find(s=>s.id===current.spread);const t=`ดูดวงไพ่ทาโร่\n${current.q||'ภาพรวม'}\n`+current.cards.map((x,i)=>{const c=DECK[x.id];return`${i+1}. ${positions(current)[i]}: ${c.th} (${x.rev?'กลับหัว':'หัวตั้ง'}) ${x.rev?c.rev:c.up}`}).join('\n')+`\n${direct(current)?'คำตอบ: '+direct(current).join(' - '):'สรุป: '+summary(current).tone}`;
   const fail=()=>{const a=$('#copyBox');a.hidden=false;a.value=t;a.select()};navigator.clipboard?navigator.clipboard.writeText(t).then(()=>b.textContent='คัดลอกแล้ว',fail):fail();setTimeout(()=>b.textContent='คัดลอกผล',2000)}
  else if(b.id==='clear'){if(b.dataset.sure){save([]);delete b.dataset.sure;b.textContent='ลบประวัติทั้งหมด';history_()}else{b.dataset.sure=1;b.textContent='กดอีกครั้งเพื่อยืนยันการลบ'}}
 });
-$('#q').addEventListener('input',e=>{if(!S.topicTouched){S.topic=guess(e.target.value)||'general';chips()}});
+function understand(){const q=$('#q').value.trim(),a=analyze(q);if(!S.spreadTouched)S.spread=a.kind==='choice'?'choice':a.kind==='feeling'?'love':'three';
+ $('#understood').textContent=!q?'':a.kind==='crisis'?KIND.crisis:`ระบบเข้าใจว่า: ${KIND[a.kind]}${a.kind==='choice'?` (“${a.a}” กับ “${a.b}”)`:''} · หมวด${TOPICS[S.topic]}`;chips()}
+$('#q').addEventListener('input',e=>{if(!S.topicTouched)S.topic=guess(e.target.value)||'general';understand()});
 $('#search').addEventListener('input',library);
 function daily(){const day=new Date().toLocaleDateString('en-CA'),q='ไพ่ประจำวัน '+new Date().toLocaleDateString('th-TH',{dateStyle:'long'});
  let r=load().find(x=>x.day===day);if(!r){const c=shuffle()[0];r={at:Date.now(),day,q,topic:'general',spread:'one',cards:[c]};save([r,...load()].slice(0,30))}render(r)}
 chips();library();view('read');step(1);
 // ตีความด้วย AI: แสดงเฉพาะเมื่อหน้าเว็บเปิดใน claude.ai ที่รองรับ
 let sample=null,ctl=null;
-function aiPrompt(r){const sp=SPREADS.find(s=>s.id===r.spread);return `คุณเป็นนักอ่านไพ่ทาโร่ที่อบอุ่นและตรงไปตรงมา ตอบเป็นภาษาไทยธรรมดา ไม่ใช้ markdown ความยาว 3-5 ย่อหน้าสั้น
-ตอบคำถามของผู้ถามโดยตรง เชื่อมไพ่แต่ละใบเข้าด้วยกัน จบด้วยสิ่งที่ทำได้จริง 2-3 อย่าง ห้ามฟันธงเรื่องสุขภาพ กฎหมาย หรือการลงทุน และบอกว่าไพ่เป็นเครื่องมือทบทวนตัวเอง
+function aiPrompt(r){const pos=positions(r);return `คุณเป็นนักอ่านไพ่ทาโร่ที่อบอุ่นและตรงไปตรงมา ตอบเป็นภาษาไทยธรรมดา ไม่ใช้ markdown ความยาว 3-5 ย่อหน้าสั้น
+อ่านคำถามให้เข้าใจก่อน ประโยคแรกต้องตอบสิ่งที่ถามตรง ๆ (ถามใช่ไหมให้บอกว่าเอนไปทางใด ถามเลือกให้บอกว่าเอนไปทางไหน ถามเมื่อไรให้บอกช่วงโดยประมาณหรือบอกว่าไพ่ไม่ชี้ชัด) อ้างรายละเอียดจากคำถาม ห้ามตอบกว้าง ๆ ไม่ทำนายเลขหวยหรือผลพนัน
+จากนั้นตอบคำถามของผู้ถามโดยตรง เชื่อมไพ่แต่ละใบเข้าด้วยกัน จบด้วยสิ่งที่ทำได้จริง 2-3 อย่าง ห้ามฟันธงเรื่องสุขภาพ กฎหมาย หรือการลงทุน และบอกว่าไพ่เป็นเครื่องมือทบทวนตัวเอง
 ถ้าคำถามสื่อถึงการอยากตายหรือทำร้ายตัวเอง ให้หยุดทำนาย ตอบด้วยความห่วงใย และแนะนำสายด่วนสุขภาพจิต 1323 หรือ 1669 หากอยู่ในอันตราย
 หมวด: ${TOPICS[r.topic]}
 คำถาม: ${r.q||'(ไม่ได้ระบุ ขอภาพรวม)'}
 ไพ่:
-${r.cards.map((x,i)=>{const c=DECK[x.id];return `${i+1}. ตำแหน่ง ${sp.pos[i]}: ${c.en} (${x.rev?'กลับหัว':'หัวตั้ง'}) ${x.rev?c.rev:c.up}`}).join('\n')}`}
+${r.cards.map((x,i)=>{const c=DECK[x.id];return `${i+1}. ตำแหน่ง ${pos[i]}: ${c.en} (${x.rev?'กลับหัว':'หัวตั้ง'}) ${x.rev?c.rev:c.up}`}).join('\n')}`}
 const store=()=>save(load().map(x=>x.at===current.at?current:x));
 function aiBox(){if(ctl)ctl.abort();ctl=null;const box=$('#ai');box.hidden=!sample;if(!sample||!current)return;
  const log=current.ai||[];$('#aiLog').innerHTML=log.map(m=>`<div class="msg ${m.me?'me':''}">${esc(m.t)}</div>`).join('');
@@ -345,7 +395,8 @@ async function ask(follow){
   out.textContent=res.text;r.ai=[...log,{t:res.text}];if(current===r){store();$('#aiGo').hidden=true;$('#follow').hidden=false;$('#fq').value='';$('#aiNote').textContent=''}}
  catch(e){if(current===r&&!mine.signal.aborted){out.remove();if(follow)$('#aiLog').lastElementChild?.remove();$('#aiNote').textContent=e.code==='not_granted'?'ยังไม่ได้อนุญาตให้ใช้ AI คำทำนายด้านบนยังอ่านได้ตามปกติ':e.code==='rate_limited'?'ใช้งานถี่เกินไป รอสักครู่แล้วลองใหม่':'อ่านด้วย AI ไม่สำเร็จ ลองกดอีกครั้ง'}}
  finally{if(ctl===mine)ctl=null;$('#aiGo').disabled=$('#send').disabled=false}}
-window.claude?.use?.('sample').then(s=>{sample=s;if(s&&current&&!$('#step3').hidden)aiBox()});
+function autoAsk(){if(sample&&current.q&&$('#auto_ai').checked)ask()}
+window.claude?.use?.('sample').then(s=>{sample=s;$('#autoRow').hidden=!s;if(s&&current&&!$('#step3').hidden)aiBox()});
 $('#aiGo').addEventListener('click',()=>ask());
 $('#follow').addEventListener('submit',e=>{e.preventDefault();const v=$('#fq').value.trim();if(v)ask(v)});
 </script>
