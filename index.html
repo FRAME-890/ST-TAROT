@@ -1,305 +1,259 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ธนาคารความดี (Offline UI Demo)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    body { font-family: 'Prompt', sans-serif; background-color: #f3f5f9; }
-    .hero-gradient { background: linear-gradient(135deg, #4343e8 0%, #6c3ce9 100%); }
-    .teal-gradient { background: linear-gradient(90deg, #6366f1 0%, #2dd4bf 100%); }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 </head>
-<body class="pb-12 text-slate-800">
-
-  <!-- Top Navbar -->
-  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-100 px-4 py-3">
-    <div class="max-w-2xl mx-auto flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl hero-gradient flex items-center justify-center text-white font-bold shadow-sm">
-          ★
-        </div>
-        <div>
-          <p class="text-[11px] text-slate-400 leading-none">UI Prototype · ไม่ใช้ฐานข้อมูล</p>
-          <h1 class="text-sm font-bold text-slate-800">ระบบธนาคารความดี (เดโม)</h1>
-        </div>
-      </div>
-
-      <!-- ปุ่มสลับโหมด -->
-      <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-medium">
-        <button id="btn-student" onclick="setMode('student')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white shadow-sm transition">
-          ฝั่งนักเรียน
-        </button>
-        <button id="btn-teacher" onclick="setMode('teacher')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
-          ฝั่งคุณครู
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main class="max-w-2xl mx-auto px-4 pt-5 space-y-5">
-
-    <!-- ==================== ฝั่งนักเรียน ==================== -->
-    <section id="view-student" class="space-y-5">
-      <div class="flex items-center justify-between bg-white px-4 py-2.5 rounded-2xl shadow-sm border border-slate-100">
-        <span class="text-xs text-slate-500">เลือกโปรไฟล์จำลอง:</span>
-        <select id="student-select" onchange="currentStudentId = this.value; renderStudent();" class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg outline-none"></select>
-      </div>
-
-      <!-- การ์ดคะแนนหลัก -->
-      <div class="hero-gradient rounded-3xl p-5 text-white shadow-lg shadow-indigo-200">
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-xl">🎓</div>
-            <div>
-              <p class="text-xs text-indigo-100">สวัสดีตอนเย็น 👋</p>
-              <h2 id="st-nick" class="text-xl font-bold leading-tight">-</h2>
-              <p id="st-info" class="text-xs text-indigo-100">-</p>
-            </div>
-          </div>
-          <span id="st-badge" class="bg-amber-300 text-amber-950 text-xs font-bold px-3 py-1 rounded-full">🏅 Silver</span>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2.5 text-center">
-          <div class="bg-white/15 rounded-2xl p-3">
-            <p id="st-net" class="text-xl font-bold">0</p>
-            <p class="text-[11px] text-indigo-100">คะแนนสุทธิ</p>
-          </div>
-          <div class="bg-white/15 rounded-2xl p-3">
-            <p id="st-good" class="text-xl font-bold text-emerald-300">+0</p>
-            <p class="text-[11px] text-indigo-100">ความดีสะสม</p>
-          </div>
-          <div class="bg-white/15 rounded-2xl p-3">
-            <p id="st-deduct" class="text-xl font-bold text-rose-300">0</p>
-            <p class="text-[11px] text-indigo-100">ถูกหัก</p>
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <div class="flex justify-between text-[11px] text-indigo-100 mb-1">
-            <span>ความคืบหน้าสู่ระดับ Gold</span>
-            <span id="st-goal-text">-</span>
-          </div>
-          <div class="w-full h-2 bg-white/20 rounded-full overflow-hidden">
-            <div id="st-bar" class="h-full bg-amber-300 rounded-full transition-all duration-300" style="width: 0%"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- แบนเนอร์กิจกรรม -->
-      <div class="teal-gradient rounded-2xl p-4 text-white flex items-center justify-between shadow-sm">
-        <div>
-          <h3 class="font-bold text-sm">พลังสมาธิ & จิตอาสา</h3>
-          <p class="text-xs text-white/90">ตัวอย่างการ์ดกิจกรรมเสริมสำหรับหน้าฝั่งนักเรียน</p>
-        </div>
-        <span class="text-2xl">🌱</span>
-      </div>
-
-      <!-- ไทม์ไลน์ประวัติ -->
-      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-bold text-sm text-slate-800">ไทม์ไลน์ความดี</h3>
-          <span id="st-log-count" class="text-xs bg-indigo-50 text-indigo-600 font-semibold px-2.5 py-1 rounded-full">0 รายการ</span>
-        </div>
-        <div id="st-timeline" class="space-y-2.5"></div>
-      </div>
-    </section>
-
-    <!-- ==================== ฝั่งคุณครู ==================== -->
-    <section id="view-teacher" class="hidden space-y-5">
-      <div class="hero-gradient rounded-3xl p-5 text-white shadow-lg shadow-indigo-200 flex items-center justify-between">
-        <div>
-          <p class="text-xs text-indigo-100">หน้าจำลองฝั่งผู้สอน</p>
-          <h2 class="text-lg font-bold">บันทึกคะแนนความดีและพฤติกรรม</h2>
-          <p class="text-xs text-indigo-100 mt-0.5">ผู้บันทึก: ครูสุรศักดิ์ ใจดี</p>
-        </div>
-        <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-2xl">📋</div>
-      </div>
-
-      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1.5">1. ค้นหาและเลือกนักเรียน</label>
-          <input id="t-search" type="text" oninput="renderTeacherStudents()" placeholder="พิมพ์รหัส หรือ ชื่อนักเรียน..."
-            class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-indigo-500">
-          <div id="t-student-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2.5"></div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1.5">2. ปุ่มลัดพฤติกรรม</label>
-          <div class="grid grid-cols-2 gap-2 text-xs">
-            <button onclick="setPreset('ตั้งใจเรียน + อ่านหนังสือเป็นพิเศษ', 5)" class="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 font-medium hover:bg-emerald-100 text-left">+5 ตั้งใจเรียนเป็นพิเศษ</button>
-            <button onclick="setPreset('เก็บขยะ / ดูแลความสะอาดอาคาร', 5)" class="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 font-medium hover:bg-emerald-100 text-left">+5 เก็บขยะ / จิตอาสา</button>
-            <button onclick="setPreset('ช่วยเหลืองานครูและส่วนรวม', 10)" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 font-medium hover:bg-indigo-100 text-left">+10 ช่วยงานส่วนรวม</button>
-            <button onclick="setPreset('มาเข้าแถวสาย / แต่งกายไม่เรียบร้อย', -5)" class="p-2.5 rounded-xl bg-rose-50 text-rose-700 font-medium hover:bg-rose-100 text-left">-5 มาสาย / ผิดระเบียบ</button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-3">
-          <div class="col-span-2">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">เหตุผล / กิจกรรม</label>
-            <input id="t-reason" type="text" placeholder="ระบุเหตุผล..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">คะแนน</label>
-            <input id="t-points" type="number" value="5" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-center">
-          </div>
-        </div>
-
-        <button onclick="addScore()" class="w-full py-3 rounded-2xl hero-gradient text-white font-semibold text-sm shadow-md shadow-indigo-200 active:scale-[0.99] transition">
-          บันทึกคะแนน (ทดสอบ UI)
-        </button>
-      </div>
-
-      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
-        <h3 class="font-bold text-sm text-slate-800 mb-3">ประวัติการบันทึกล่าสุด (กดลบเพื่อย้อนคืนได้)</h3>
-        <div id="t-logs" class="space-y-2.5"></div>
-      </div>
-    </section>
-
-  </main>
-
-  <script>
-    const students = [
-      { id: 's1', code: '46689', name: 'นายธนกฤต ใจดี', nick: 'กฤต', room: 'ม.3/3', no: 7, good: 308, deduct: -2 },
-      { id: 's2', code: '46690', name: 'นางสาวปภาวรินทร์ ใสสะอาด', nick: 'น้ำใส', room: 'ม.3/3', no: 12, good: 450, deduct: 0 },
-      { id: 's3', code: '46691', name: 'นายภูวดล มั่นคง', nick: 'ภู', room: 'ม.3/1', no: 4, good: 210, deduct: -5 }
-    ];
-
-    let logs = [
-      { id: '1', studentId: 's1', title: 'ตั้งใจเรียน + อ่านหนังสือเป็นพิเศษ', teacher: 'ครูสุชาวดี สาวิลาศ', points: 5, time: '2 ธ.ค. 69' },
-      { id: '2', studentId: 's1', title: 'เก็บขยะ/ดูแลความสะอาดอาคาร', teacher: 'ครูจันทิมา สุขสำราญ', points: 5, time: '1 ธ.ค. 69' },
-      { id: '3', studentId: 's1', title: 'เข้าแถวสาย', teacher: 'ครูฝ่ายปกครอง', points: -2, time: '30 พ.ย. 69' }
-    ];
-
-    let currentStudentId = 's1';
-    let selectedTeacherStudentId = 's1';
-
-    function setMode(mode) {
-      const isSt = mode === 'student';
-      document.getElementById('view-student').classList.toggle('hidden', !isSt);
-      document.getElementById('view-teacher').classList.toggle('hidden', isSt);
-      document.getElementById('btn-student').className = isSt ? 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white shadow-sm transition' : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
-      document.getElementById('btn-teacher').className = !isSt ? 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white shadow-sm transition' : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
-    }
-
-    function setPreset(reason, pts) {
-      document.getElementById('t-reason').value = reason;
-      document.getElementById('t-points').value = pts;
-    }
-
-    function addScore() {
-      const title = document.getElementById('t-reason').value.trim();
-      const points = parseInt(document.getElementById('t-points').value, 10);
-      if (!title || isNaN(points) || points === 0) return alert('กรุณากรอกเหตุผลและคะแนน');
-
-      const st = students.find(s => s.id === selectedTeacherStudentId);
-      if (!st) return;
-
-      if (points > 0) st.good += points;
-      else st.deduct += points;
-
-      logs.unshift({
-        id: String(Date.now()),
-        studentId: st.id,
-        title,
-        teacher: 'ครูสุรศักดิ์ ใจดี',
-        points,
-        time: 'เมื่อสักครู่'
-      });
-
-      document.getElementById('t-reason').value = '';
-      renderAll();
-    }
-
-    function removeLog(id) {
-      const idx = logs.findIndex(l => l.id === id);
-      if (idx === -1) return;
-      const item = logs[idx];
-      const st = students.find(s => s.id === item.studentId);
-      if (st) {
-        if (item.points > 0) st.good -= item.points;
-        else st.deduct -= item.points;
-      }
-      logs.splice(idx, 1);
-      renderAll();
-    }
-
-    function renderStudent() {
-      const st = students.find(s => s.id === currentStudentId) || students[0];
-      const net = st.good + st.deduct;
-      document.getElementById('st-nick').textContent = st.nick;
-      document.getElementById('st-info').textContent = `${st.name} · ${st.room} เลขที่ ${st.no}`;
-      document.getElementById('st-net').textContent = net;
-      document.getElementById('st-good').textContent = `+${st.good}`;
-      document.getElementById('st-deduct').textContent = st.deduct;
-
-      const isGold = net >= 800;
-      document.getElementById('st-badge').textContent = isGold ? '👑 Gold' : '🏅 Silver';
-      document.getElementById('st-goal-text').textContent = isGold ? 'ถึงระดับ Gold แล้ว!' : `อีก ${800 - net} คะแนน ถึงระดับ Gold`;
-      document.getElementById('st-bar').style.width = `${Math.min(100, Math.max(5, (net / 800) * 100))}%`;
-
-      const list = logs.filter(l => l.studentId === st.id);
-      document.getElementById('st-log-count').textContent = `${list.length} รายการ`;
-      document.getElementById('st-timeline').innerHTML = list.map(l => `
-        <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100">
-          <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl ${l.points > 0 ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'} flex items-center justify-center font-bold text-sm">
-              ${l.points > 0 ? '★' : '!'}
-            </div>
-            <div>
-              <p class="text-xs font-semibold text-slate-800">${l.title}</p>
-              <p class="text-[11px] text-slate-400">โดย ${l.teacher} · ${l.time}</p>
-            </div>
-          </div>
-          <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${l.points > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
-            ${l.points > 0 ? '+' + l.points : l.points}
-          </span>
-        </div>
-      `).join('');
-    }
-
-    function renderTeacherStudents() {
-      const q = document.getElementById('t-search').value.toLowerCase();
-      const filtered = students.filter(s => s.code.includes(q) || s.name.toLowerCase().includes(q) || s.nick.toLowerCase().includes(q));
-      document.getElementById('t-student-grid').innerHTML = filtered.map(s => `
-        <button type="button" onclick="selectedTeacherStudentId='${s.id}'; renderTeacherStudents();"
-          class="p-2.5 rounded-xl border text-left transition ${selectedTeacherStudentId === s.id ? 'border-indigo-600 bg-indigo-50 ring-2 ring-indigo-200' : 'border-slate-200 bg-white'}">
-          <p class="text-xs font-bold text-slate-800">${s.nick} (${s.code})</p>
-          <p class="text-[11px] text-slate-500">${s.room} · สุทธิ ${s.good + s.deduct}</p>
-        </button>
-      `).join('');
-    }
-
-    function renderTeacherLogs() {
-      document.getElementById('t-logs').innerHTML = logs.slice(0, 6).map(l => {
-        const st = students.find(s => s.id === l.studentId);
-        return `
-          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100">
-            <div>
-              <p class="text-xs font-bold text-slate-800">${st ? st.nick + ' (' + st.room + ')' : ''} — ${l.title}</p>
-              <p class="text-[11px] text-slate-400">${l.time}</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold ${l.points > 0 ? 'text-emerald-600' : 'text-rose-600'}">${l.points > 0 ? '+' + l.points : l.points}</span>
-              <button onclick="removeLog('${l.id}')" class="text-[11px] px-2 py-1 rounded-lg bg-rose-100 text-rose-600 hover:bg-rose-200 font-medium">ลบ</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderAll() {
-      document.getElementById('student-select').innerHTML = students.map(s =>
-        `<option value="${s.id}" ${s.id === currentStudentId ? 'selected' : ''}>${s.code} - ${s.name}</option>`
-      ).join('');
-      renderStudent();
-      renderTeacherStudents();
-      renderTeacherLogs();
-    }
-
-    renderAll();
-  </script>
+<body style="margin:0">
+<title>ไพ่ใต้แสงดาว</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Trirong:wght@500;700&family=IBM+Plex+Sans+Thai:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* layout: one centred column; 3-step reading, library and history tabs. Single night-sky theme. */
+:root{color-scheme:dark;--sky:#0b1233;--panel:#152054;--line:#34448c;--ink:#e9edff;--mute:#a6b2e0;--star:#f2d58a;--blue:#7fa8ff;--rose:#f0a6c8;--mint:#8fd9c4;--disp:'Trirong',serif;--body:'IBM Plex Sans Thai',system-ui,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{background:radial-gradient(1px 1px at 20% 30%,var(--ink),transparent 100%) 0 0/190px 170px,radial-gradient(1.5px 1.5px at 70% 60%,var(--star),transparent 100%) 0 0/270px 230px,radial-gradient(1px 1px at 45% 85%,var(--blue),transparent 100%) 0 0/130px 150px,var(--sky);color:var(--ink);font:300 16px/1.7 var(--body)}
+main{max-width:880px;margin:auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--disp);line-height:1.4;margin:0;text-wrap:balance}h1{font-size:2rem;color:var(--star)}h2{font-size:1.35rem}h3 span{font:300 .8rem var(--body);color:var(--mute)}
+header{text-align:center}header p{margin:4px 0 16px;color:var(--mute)}
+button{font:inherit;color:inherit;cursor:pointer}button:disabled{cursor:default}:focus-visible{outline:2px solid var(--star);outline-offset:2px}
+nav,.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+nav{border-bottom:1px solid var(--line);margin-bottom:24px}nav button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px}nav button[aria-current=true]{border-color:var(--star);color:var(--star)}
+.progress{display:flex;gap:8px;list-style:none;padding:0;margin:0 0 24px;font-size:.8rem;color:var(--mute)}.progress li{flex:1;border-top:3px solid var(--line);padding-top:4px}.progress li.on{border-color:var(--star);color:var(--ink)}
+.step,.view{display:flex;flex-direction:column;gap:16px}
+textarea,input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.chip,.btn{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 16px}
+.btn.main{background:var(--star);border-color:var(--star);color:var(--sky);font-weight:600;padding:10px 28px}.btn:disabled{opacity:.45}
+[aria-pressed=true]{border-color:var(--star)!important;box-shadow:inset 0 0 0 1px var(--star);color:var(--star)}
+.row.left{justify-content:flex-start}
+.spreads{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.spread,.hist{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column}small,.meta{color:var(--mute);font-size:.82rem}.meta{margin:0}
+.back{display:block;aspect-ratio:2/3;border:1px solid var(--star);border-radius:6px;background:radial-gradient(circle,var(--star) 0 8%,transparent 9%),repeating-conic-gradient(from 0deg,#2a3a86 0 15deg,#1a2764 0 30deg);padding:0}
+#slots{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.slot{width:76px;background:none;border:0;padding:0;display:flex;flex-direction:column;gap:4px}.slot small{line-height:1.3;font-size:.72rem}.slot .back{width:100%;visibility:hidden}.slot:not(.full){position:relative}.slot:not(.full)::before{content:'';position:absolute;top:0;left:0;width:76px;height:114px;border:1px dashed var(--line);border-radius:6px}.slot.full .back{visibility:visible}
+#fan{display:flex;flex-wrap:wrap;justify-content:center;padding:16px 22px 8px 0;row-gap:8px}#fan .back{width:48px;margin-right:-20px;transition:transform .15s}#fan .back:not(:disabled):hover,#fan .back:focus-visible{transform:translateY(-12px)}#fan .taken{visibility:hidden}
+#fan.mix .back{animation:mix .5s ease}@keyframes mix{50%{transform:translateY(10px) rotate(12deg)}}
+.face{--c:var(--star);aspect-ratio:2/3;width:118px;max-width:100%;border:2px solid var(--c);outline:1px solid var(--c);outline-offset:-7px;border-radius:9px;background:linear-gradient(#1c2a6b,#0e163f);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:11px 7px;text-align:center;line-height:1.25}
+.face svg{width:62%;fill:none;stroke:var(--c);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;margin:auto}.face .num{font:700 .8rem var(--disp);color:var(--c)}.face .nm{font-size:.62rem;color:var(--mute)}.face .th{font:500 .78rem var(--disp);color:var(--ink)}.face.rev{transform:rotate(180deg)}
+.s-Wands{--c:#ffae7a}.s-Cups{--c:var(--blue)}.s-Swords{--c:var(--rose)}.s-Pentacles{--c:var(--mint)}
+#result{display:flex;flex-direction:column;gap:16px}#result article{display:grid;grid-template-columns:118px minmax(0,1fr);gap:18px;border-top:1px solid var(--line);padding-top:16px;animation:in .6s var(--d) both}#result article>.face{align-self:start}#result p{margin:4px 0}.kw{color:var(--star);font-size:.88rem}
+@keyframes in{from{transform:rotateY(80deg)}}
+.sum,.yn{background:var(--panel);border:1px solid var(--star);border-radius:12px;padding:16px}.yn{text-align:center}.yn b{color:var(--star);font-size:1.4rem}
+#lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}.libc{background:none;border:0;padding:0}.libc .face{width:100%;height:100%}
+dialog{color:var(--ink);background:var(--panel);border:1px solid var(--star);border-radius:14px;width:min(440px,calc(100% - 32px));padding:20px}dialog::backdrop{background:#040821cc}dialog .face{margin:0 auto 12px}
+@media(max-width:480px){#result article{grid-template-columns:minmax(0,1fr)}#result article>.face{margin:auto}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<main>
+<header><h1>ไพ่ใต้แสงดาว</h1><p>ตั้งคำถาม เลือกไพ่ด้วยตัวเอง แล้วอ่านคำทำนาย</p></header>
+<nav><button type="button" data-v="read">ดูดวง</button><button type="button" data-v="library">คลังไพ่ 78 ใบ</button><button type="button" data-v="history">ประวัติ</button></nav>
+<div class="view" id="v-read">
+<ol class="progress"><li>ตั้งคำถาม</li><li>เลือกไพ่</li><li>คำทำนาย</li></ol>
+<section class="step" id="step1">
+<label for="q"><h2>คุณอยากถามอะไร</h2></label>
+<textarea id="q" rows="3" maxlength="200" placeholder="เช่น งานที่กำลังทำอยู่จะไปได้ดีไหม (เว้นว่างได้ถ้าอยากดูภาพรวม)"></textarea>
+<h3>หมวดคำถาม</h3><div class="row left" id="topics"></div>
+<h3>รูปแบบการวางไพ่</h3><div class="spreads" id="spreads"></div>
+<label><input type="checkbox" id="useRev" checked> ใช้ไพ่กลับหัวด้วย</label>
+<div class="row"><button type="button" class="btn main" id="go">สับไพ่</button></div>
+</section>
+<section class="step" id="step2" hidden>
+<h2>ตั้งจิตถึงคำถาม แล้วแตะเลือกไพ่</h2><p class="meta" id="pickMsg" aria-live="polite"></p>
+<div id="slots"></div><div id="fan"></div><p class="meta">แตะไพ่ที่เลือกแล้วด้านบนเพื่อคืนเข้าสำรับ</p>
+<div class="row"><button type="button" class="btn" id="back1">แก้คำถาม</button><button type="button" class="btn" id="shuf">สับใหม่</button><button type="button" class="btn" id="auto">สุ่มที่เหลือให้</button><button type="button" class="btn main" id="reveal">เปิดไพ่</button></div>
+</section>
+<section class="step" id="step3" hidden>
+<div id="result"></div>
+<textarea id="copyBox" rows="6" hidden aria-label="ข้อความผลทำนาย"></textarea>
+<div class="row"><button type="button" class="btn" id="copy">คัดลอกผล</button><button type="button" class="btn main" id="again">ถามคำถามใหม่</button></div>
+</section>
+</div>
+<div class="view" id="v-library" hidden>
+<input type="search" id="search" placeholder="ค้นหาชื่อไพ่หรือคำสำคัญ" aria-label="ค้นหาไพ่">
+<div class="row"><button type="button" class="chip" data-f="all" aria-pressed="true">ทั้งหมด</button><button type="button" class="chip" data-f="Major">ชุดใหญ่</button><button type="button" class="chip" data-f="Wands">ไม้เท้า</button><button type="button" class="chip" data-f="Cups">ถ้วย</button><button type="button" class="chip" data-f="Swords">ดาบ</button><button type="button" class="chip" data-f="Pentacles">เหรียญ</button></div>
+<div id="lib"></div>
+</div>
+<div class="view" id="v-history" hidden><p class="meta">เก็บ 30 ครั้งล่าสุดไว้ในเบราว์เซอร์ของเครื่องนี้</p><div class="view" id="histList"></div><div class="row"><button type="button" class="btn" id="clear">ลบประวัติทั้งหมด</button></div></div>
+<p class="meta" style="text-align:center;margin-top:32px">คำทำนายเพื่อความบันเทิงและการทบทวนตัวเอง การตัดสินใจยังเป็นของคุณ</p>
+<dialog id="modal"><div id="detail"></div></dialog>
+</main>
+<script>
+// ชื่อ|ชื่อไทย|คำสำคัญ|ความหมายหัวตั้ง|ความหมายกลับหัว|คำแนะนำ|คะแนนใช่/ไม่(1,0,-1)|ความรัก|การงาน|การเงิน
+const MAJOR=`The Fool|คนเขลา|เริ่มต้นใหม่ อิสระ กล้าลอง|การเริ่มต้นครั้งใหม่ที่เต็มไปด้วยความเป็นไปได้ จงกล้าก้าวออกไป|ความหุนหันหรือประมาทอาจทำให้พลาด ควรมองทางก่อนก้าว|เปิดใจลองสิ่งใหม่ แต่เตรียมแผนสำรองไว้|1|มีโอกาสเจอคนใหม่หรือความรู้สึกสดใสแบบไม่คาดคิด|โปรเจกต์หรืองานใหม่กำลังเรียกหาคุณ|ระวังใช้จ่ายตามอารมณ์ ลงทุนในสิ่งที่ศึกษาแล้ว
+The Magician|นักมายากล|ลงมือทำ ทักษะ พลังสร้างสรรค์|คุณมีเครื่องมือครบแล้ว ถ้าลงมืออย่างตั้งใจจะทำให้เกิดผลจริง|ศักยภาพยังไม่ถูกใช้ หรือมีคนพูดเกินจริง|โฟกัสเป้าหมายเดียวแล้วเริ่มทำวันนี้|1|เสน่ห์ของคุณทำงาน กล้าสื่อสารความรู้สึก|ความสามารถของคุณโดดเด่น เหมาะเสนอไอเดีย|สร้างรายได้จากทักษะได้ดี
+The High Priestess|นักบวชหญิง|สัญชาตญาณ ความลับ ความสงบ|คำตอบอยู่ในใจคุณ ยังมีบางอย่างที่ยังไม่เปิดเผย|คุณอาจเมินเสียงข้างใน หรือมีข้อมูลที่ถูกปิดบัง|นิ่ง สังเกต และฟังความรู้สึกตัวเองก่อนตัดสินใจ|0|มีความรู้สึกที่ยังไม่ได้พูดออกมา|เก็บข้อมูลให้ครบก่อนเคลื่อนไหว|ยังไม่ควรรีบตัดสินใจเรื่องเงินก้อนใหญ่
+The Empress|จักรพรรดินี|อุดมสมบูรณ์ ความรัก การเติบโต|ช่วงเวลาแห่งความอบอุ่นและผลผลิตที่งอกงาม|การดูแลคนอื่นจนลืมตัวเอง หรือความคิดสร้างสรรค์ติดขัด|ดูแลตัวเองและบ่มเพาะสิ่งที่รักอย่างใจเย็น|1|ความสัมพันธ์อบอุ่นและเติบโต|งานสร้างสรรค์ออกดอกออกผล|การเงินมีแนวโน้มอุดมสมบูรณ์
+The Emperor|จักรพรรดิ|ระเบียบ อำนาจ ความมั่นคง|การวางโครงสร้างและมีวินัยจะพาไปสู่ความสำเร็จ|การควบคุมมากเกินไปหรือขาดวินัย|ตั้งกฎให้ตัวเองและตัดสินใจอย่างมีเหตุผล|1|ต้องการความชัดเจนและความรับผิดชอบ|มีโอกาสได้บทบาทผู้นำ|วางงบประมาณแล้วการเงินจะนิ่ง
+The Hierophant|สังฆราช|ครูบา แบบแผน ความเชื่อ|คำแนะนำจากผู้มีประสบการณ์หรือวิธีที่พิสูจน์แล้วช่วยได้|กรอบเดิมอาจรั้งคุณไว้ ถึงเวลาตั้งคำถาม|ปรึกษาคนที่เคยผ่านเรื่องนี้มาก่อน|0|ความสัมพันธ์จริงจัง มีเรื่องครอบครัวเกี่ยวข้อง|เรียนรู้จากรุ่นพี่และทำตามระบบ|เลือกทางที่ปลอดภัยและรู้จักดี
+The Lovers|คนรัก|ความรัก การเลือก ความสอดคล้อง|ความผูกพันลึกซึ้ง และการเลือกที่ตรงกับหัวใจ|ความไม่ลงรอยหรือเลือกสวนกับคุณค่าของตัวเอง|เลือกสิ่งที่ตรงกับตัวตนของคุณจริง ๆ|1|ความรักสดใส มีการเชื่อมโยงที่แท้จริง|ความร่วมมือหรือหุ้นส่วนที่เข้ากันดี|คุยเรื่องเงินกับคนที่เกี่ยวข้องให้ชัด
+The Chariot|รถศึก|ชัยชนะ มุ่งมั่น ควบคุมทิศทาง|เดินหน้าด้วยความตั้งใจ คุณชนะอุปสรรคได้|พลังกระจัดกระจาย ควบคุมสถานการณ์ไม่อยู่|กำหนดทิศให้ชัดแล้วอย่าวอกแวก|1|ถ้าต้องการใคร ต้องกล้าเดินหน้า|มีความก้าวหน้าอย่างรวดเร็ว|ควบคุมรายจ่ายได้จะเห็นผล
+Strength|พลังใจ|ความกล้า อ่อนโยน อดทน|ความเข้มแข็งที่อ่อนโยนจะเอาชนะปัญหาได้|ความสงสัยในตัวเองหรืออารมณ์พลุ่งพล่าน|ใจเย็นและเมตตา ทั้งกับคนอื่นและตัวเอง|1|ความอดทนและเข้าใจทำให้รักแน่นแฟ้น|รับมืองานยากได้ด้วยความนิ่ง|ค่อย ๆ ฟื้นตัวและตั้งหลักได้
+The Hermit|ฤๅษี|ทบทวน สันโดษ ปัญญา|ถึงเวลาถอยมาทบทวนเพื่อเจอคำตอบที่แท้จริง|การเก็บตัวนานเกินไปหรือหลีกหนีความจริง|ให้เวลาตัวเองคิดเงียบ ๆ แล้วค่อยกลับมา|0|ต้องการพื้นที่ส่วนตัวเพื่อเข้าใจใจตัวเอง|งานค้นคว้าหรือทำคนเดียวได้ผลดี|ประหยัดและทบทวนการใช้เงิน
+Wheel of Fortune|กงล้อโชคชะตา|การเปลี่ยนแปลง จังหวะ โชค|จังหวะชีวิตกำลังหมุนไปในทางใหม่ โอกาสกำลังมา|ช่วงติดขัดหรือสิ่งที่อยู่นอกการควบคุม|ปรับตัวตามจังหวะและคว้าโอกาสเมื่อมาถึง|1|มีเหตุให้พบกันราวกับพรหมลิขิต|ตำแหน่งหรือทิศทางงานกำลังเปลี่ยน|มีโอกาสได้โชค แต่อย่าเสี่ยงเกินตัว
+Justice|ความยุติธรรม|สมดุล ความจริง ผลของการกระทำ|ผลลัพธ์จะเป็นไปตามความจริงและความเป็นธรรม|ความลำเอียงหรือไม่ยอมรับผิดชอบ|ตัดสินจากข้อเท็จจริงและซื่อตรง|0|ความสัมพันธ์ต้องการความเท่าเทียม|เรื่องสัญญาหรือเอกสารต้องอ่านให้ละเอียด|จัดบัญชีและเคลียร์ข้อผูกพันให้เรียบร้อย
+The Hanged Man|คนถูกแขวน|หยุดพัก มุมมองใหม่ ยอมปล่อย|การรอคอยครั้งนี้ช่วยให้เห็นมุมที่ไม่เคยเห็น|ยืดเยื้อเพราะไม่ยอมปล่อยหรือไม่ยอมตัดสินใจ|ลองมองเรื่องนี้กลับด้านก่อนลงมือ|0|ยังเป็นช่วงรอ อย่าเร่งอีกฝ่าย|งานชะลอ ใช้เวลานี้ปรับวิธีคิด|เลื่อนการตัดสินใจเรื่องเงินไปก่อน
+Death|การสิ้นสุด|จบและเริ่ม เปลี่ยนผ่าน ปล่อยวาง|สิ่งเก่ากำลังจบเพื่อเปิดทางให้สิ่งใหม่ ไม่ได้หมายถึงความตายจริง|การยึดติดทำให้การเปลี่ยนแปลงเจ็บและช้า|ปล่อยสิ่งที่หมดหน้าที่แล้ว|-1|ความสัมพันธ์กำลังเปลี่ยนรูปแบบครั้งใหญ่|ปิดบทเก่าเพื่อเริ่มเส้นทางใหม่|ปรับโครงสร้างการเงินใหม่
+Temperance|ความพอดี|สมดุล ผสมผสาน ใจเย็น|ความพอดีและอดทนจะให้ผลที่ราบรื่น|สุดโต่งหรือเร่งรีบจนเสียสมดุล|ค่อยเป็นค่อยไป หาทางสายกลาง|1|เข้าใจกันมากขึ้นเมื่อปรับเข้าหากัน|ทีมเวิร์กและจังหวะสม่ำเสมอได้ผล|บริหารรายรับรายจ่ายให้สมดุล
+The Devil|ปีศาจ|ยึดติด สิ่งล่อใจ ข้อผูกมัด|มีบางอย่างผูกคุณไว้ ทั้งนิสัย ความกลัว หรือความอยาก|คุณเริ่มเห็นโซ่และปลดตัวเองออกได้|ถามตัวเองว่าอะไรที่คุณเลือกได้แต่ยังไม่เลือก|-1|ระวังความหึงหวงหรือความสัมพันธ์ที่ทำให้อึดอัด|อาจติดกับงานที่กดดันเพราะผลตอบแทน|ระวังหนี้และการใช้จ่ายเกินตัว
+The Tower|หอคอย|พลิกผัน ความจริงเปิดเผย ตื่นรู้|การเปลี่ยนแปลงฉับพลันที่ทำลายฐานที่ไม่มั่นคง|วิกฤตที่เลี่ยงได้หวุดหวิด หรือความกลัวการเปลี่ยน|ตั้งสติ แล้วสร้างใหม่บนความจริง|-1|ความจริงบางอย่างอาจเขย่าความสัมพันธ์|แผนอาจเปลี่ยนกะทันหัน ควรมีแผนสำรอง|กันเงินสำรองฉุกเฉินไว้
+The Star|ดวงดาว|ความหวัง เยียวยา แรงบันดาลใจ|แสงแห่งความหวังกลับมา สิ่งที่ฝันมีโอกาสเป็นจริง|หมดกำลังใจชั่วคราว ลืมมองสิ่งดีที่มี|เชื่อมั่นและเดินตามดาวของคุณต่อไป|1|หัวใจได้รับการเยียวยา มีความหวังใหม่|ผลงานได้รับการมองเห็น|สถานการณ์ค่อย ๆ ดีขึ้น
+The Moon|ดวงจันทร์|ความไม่แน่ชัด จินตนาการ ความกังวล|สิ่งต่าง ๆ ยังไม่ชัดอย่างที่เห็น ระวังความเข้าใจผิด|หมอกเริ่มจาง ความสับสนคลี่คลาย|อย่าตัดสินจากความกลัว รอให้เห็นชัด|-1|อาจมีความคลุมเครือหรือคิดไปเอง|ตรวจข้อมูลซ้ำก่อนเชื่อ|ระวังข้อเสนอที่ดูดีเกินจริง
+The Sun|ดวงอาทิตย์|สำเร็จ สุขใจ ชัดเจน|ความสดใสและความสำเร็จ ทุกอย่างเปิดเผยในทางดี|ความสุขล่าช้าหรือมั่นใจเกินไป|แสดงตัวตนอย่างมั่นใจและฉลองความก้าวหน้า|1|ความรักสดใส จริงใจ มีความสุข|ประสบความสำเร็จและได้รับคำชม|การเงินสดใส
+Judgement|การตัดสิน|ตื่นรู้ ทบทวน โอกาสครั้งที่สอง|ถึงเวลาตัดสินใจครั้งสำคัญจากบทเรียนที่ผ่านมา|ลังเลหรือโทษตัวเองจนไม่กล้าไปต่อ|ให้อภัยอดีตแล้วตอบรับเสียงเรียกของตัวเอง|1|เรื่องเก่าอาจกลับมาให้สะสาง|ได้โอกาสพิสูจน์ตัวเองอีกครั้ง|ผลจากสิ่งที่ทำไว้กำลังปรากฏ
+The World|โลก|สมบูรณ์ บรรลุเป้าหมาย ครบวงจร|ความสำเร็จครบถ้วน บทหนึ่งจบลงอย่างงดงาม|ใกล้สำเร็จแต่ยังขาดชิ้นสุดท้าย|เก็บรายละเอียดให้จบแล้วเตรียมก้าวต่อไป|1|ความสัมพันธ์เติมเต็มและมั่นคง|ปิดงานใหญ่ได้สำเร็จ อาจมีโอกาสไกลบ้าน|บรรลุเป้าหมายการเงิน`;
+// ไพ่ชุดเล็ก: คำสำคัญ|หัวตั้ง|กลับหัว|คะแนน
+const MINOR={
+Wands:`แรงบันดาลใจใหม่|ประกายไอเดียและพลังเริ่มต้น|ไฟยังจุดไม่ติด แผนล่าช้า|1
+วางแผน มองไกล|กำลังวางแผนก้าวต่อไปและต้องเลือกทิศ|กลัวออกจากพื้นที่คุ้นเคย|0
+ขยายโอกาส|สิ่งที่ลงแรงเริ่มเห็นผลและมีช่องทางใหม่|ผลมาช้ากว่าคาด|1
+เฉลิมฉลอง มั่นคง|ช่วงเวลายินดีและความสำเร็จร่วมกัน|ความไม่ลงตัวในบ้านหรือทีม|1
+แข่งขัน ขัดแย้ง|มีการแข่งขันหรือความเห็นต่าง|ความขัดแย้งเริ่มคลายหรือถูกเก็บกด|-1
+ชัยชนะ การยอมรับ|ได้รับการยอมรับจากความพยายาม|ขาดคนเห็นค่าหรือมั่นใจเกินไป|1
+ยืนหยัด ป้องกัน|ต้องยืนหยัดในจุดยืนของตัวเอง|เหนื่อยล้าจนอยากถอย|0
+รวดเร็ว ข่าวสาร|เรื่องเคลื่อนไว มีข่าวเข้ามา|ติดขัด สื่อสารคลาดเคลื่อน|1
+อดทน ระวังตัว|ใกล้ถึงเส้นชัย อย่าเพิ่งยอมแพ้|ระแวงเกินไปหรือหมดแรง|0
+ภาระหนัก|แบกความรับผิดชอบมากเกินตัว|เริ่มวางภาระและแบ่งงานได้|-1
+ข่าวดี ความกระตือรือร้น|ความอยากรู้และข้อความที่น่าตื่นเต้น|ใจร้อน ทำไม่สุด|1
+ลุย ผจญภัย|พุ่งไปข้างหน้าด้วยความหลงใหล|หุนหันและเปลี่ยนใจง่าย|0
+มั่นใจ มีเสน่ห์|ความมั่นใจและพลังบวกดึงดูดคน|อิจฉาหรือขาดความมั่นใจ|1
+ผู้นำ วิสัยทัศน์|มองภาพใหญ่และนำคนอื่นได้|เอาแต่ใจหรือคาดหวังสูงเกิน|1`,
+Cups:`ความรู้สึกใหม่|หัวใจเปิดรับความรักและความสุข|เก็บกดความรู้สึก|1
+จับคู่ เชื่อมใจ|ความเข้าใจซึ่งกันและกัน|ความไม่สมดุลหรือผิดใจกัน|1
+มิตรภาพ ฉลอง|ความสุขกับเพื่อนและการสังสรรค์|เรื่องนินทาหรือมือที่สาม|1
+เบื่อหน่าย เฉยชา|มองข้ามโอกาสที่ยื่นมา|เริ่มสนใจสิ่งรอบตัวอีกครั้ง|-1
+เสียใจ สูญเสีย|จดจ่อกับสิ่งที่เสียไป ทั้งที่ยังมีบางอย่างเหลือ|ทำใจได้และเริ่มฟื้น|-1
+ความหลัง ไร้เดียงสา|ความทรงจำดี ๆ หรือคนเก่ากลับมา|ติดอยู่กับอดีต|1
+ตัวเลือกมาก เพ้อฝัน|ทางเลือกหลายทางที่บางอย่างเป็นภาพลวง|เห็นชัดและเลือกได้|0
+เดินจากมา|ละสิ่งที่ไม่เติมเต็มเพื่อหาความหมายใหม่|ลังเลจะไปหรืออยู่|-1
+สมปรารถนา|ความพอใจและคำขอมีโอกาสสำเร็จ|ได้แล้วแต่ยังไม่เต็มใจ|1
+ครอบครัว ความสุข|ความอบอุ่นและความสัมพันธ์ที่ลงตัว|ความตึงเครียดในบ้าน|1
+ข่าวหวาน จินตนาการ|ข้อความจากใจหรือไอเดียน่ารัก|อ่อนไหวเกินไป|1
+โรแมนติก ข้อเสนอ|คำชวนหรือคนที่เข้ามาด้วยใจ|คำหวานที่ไม่จริงจัง|1
+เห็นอกเห็นใจ|ความเข้าใจลึกซึ้งและสัญชาตญาณแม่น|อารมณ์ท่วมท้น|1
+วุฒิภาวะทางใจ|นิ่ง ใจกว้าง และคุมอารมณ์ได้|เก็บอารมณ์หรือใช้อารมณ์ชักจูง|0`,
+Swords:`ความชัดเจน|ความคิดเฉียบคมและความจริงปรากฏ|สับสนหรือใช้คำพูดแรง|1
+ลังเล ทางตัน|ต้องเลือกแต่ยังไม่อยากมอง|ข้อมูลเริ่มครบ ตัดสินใจได้|0
+เจ็บใจ|ความผิดหวังที่ต้องยอมรับ|แผลเริ่มสมาน|-1
+พักฟื้น|ถึงเวลาหยุดพักเติมพลัง|ฝืนต่อจนล้า หรือพร้อมกลับมาแล้ว|0
+ชนะแต่เสีย|การเอาชนะที่อาจทำร้ายความสัมพันธ์|อยากคืนดีและวางทิฐิ|-1
+ก้าวข้าม|ค่อย ๆ ออกจากช่วงยากไปสู่ที่สงบ|ยังมีเรื่องค้างที่ดึงไว้|1
+กลยุทธ์ ลับ ๆ|ต้องใช้ไหวพริบ ระวังคนไม่ตรงไปตรงมา|ความจริงถูกเปิด หรือกลับใจ|-1
+ติดกับความคิด|รู้สึกไม่มีทางออกทั้งที่มี|เริ่มปลดปล่อยตัวเอง|-1
+กังวล นอนไม่หลับ|ความคิดมากทำให้เรื่องดูหนักขึ้น|ความกังวลคลายลง ลองพูดกับใครสักคน|-1
+สุดทาง|จุดต่ำสุดที่จบลงแล้ว ต่อไปคือการฟื้น|ลุกขึ้นใหม่ทีละนิด|-1
+ช่างสังเกต|ข่าวสารและความอยากรู้ ควรตรวจสอบ|พูดก่อนคิดหรือข่าวลือ|0
+บุกเร็ว|ตัดสินใจไวและพูดตรง|ใจร้อนจนพลาด|0
+เฉียบขาด อิสระ|มองด้วยเหตุผลและตั้งขอบเขตชัด|เย็นชาหรือวิจารณ์แรง|0
+เหตุผล อำนาจ|ตัดสินอย่างเป็นธรรมด้วยความรู้|ใช้อำนาจหรือตรรกะกดคนอื่น|1`,
+Pentacles:`โอกาสการเงิน|ช่องทางรายได้หรือของมีค่าเข้ามา|โอกาสหลุดมือเพราะไม่พร้อม|1
+จัดสมดุล|หมุนหลายเรื่องพร้อมกันได้ถ้าจัดลำดับ|งานและเงินพันกันยุ่ง|0
+ทีมเวิร์ก ฝีมือ|ผลงานดีจากความร่วมมือ|ขาดการประสานงาน|1
+เก็บออม หวงแหน|รักษาสิ่งที่มีไว้อย่างมั่นคง|ยึดแน่นเกินไป หรือเงินรั่ว|0
+ขาดแคลน|ช่วงฝืดเคืองหรือรู้สึกโดดเดี่ยว มีคนช่วยได้ถ้าเอ่ยปาก|สถานการณ์เริ่มฟื้น|-1
+ให้และรับ|การช่วยเหลือและแบ่งปันอย่างเป็นธรรม|ให้รับไม่เท่ากัน|1
+รอผลผลิต|ประเมินสิ่งที่ลงทุนไปและรอให้โต|ใจร้อนหรือลงแรงผิดที่|0
+ฝึกฝน|ความขยันพัฒนาฝีมือจนเห็นผล|ทำแบบขอไปที|1
+พึ่งตนเอง สุขสบาย|ได้ชื่นชมผลจากความพยายามของตัวเอง|ฟุ่มเฟือยหรือพึ่งคนอื่น|1
+มั่งคั่ง ครอบครัว|ความมั่นคงระยะยาว|ปัญหาทรัพย์สินหรือครอบครัว|1
+นักเรียน โอกาส|เรียนรู้สิ่งที่ต่อยอดเป็นรายได้|ผัดวันประกันพรุ่ง|1
+ขยัน มั่นคง|ช้าแต่ชัวร์ ทำสม่ำเสมอ|เฉื่อยหรือติดกับกิจวัตร|0
+ดูแล ปฏิบัติได้จริง|จัดการบ้านและเงินได้อย่างอบอุ่น|ห่วงเรื่องเงินจนละเลยตัวเอง|1
+สำเร็จมั่งคั่ง|ความสำเร็จทางวัตถุจากประสบการณ์|โลภหรือยึดวัตถุ|1`};
+const SUITS={Wands:{th:'ไม้เท้า',el:'ไฟ',love:'ในความรัก พลังของไพ่เน้นแรงดึงดูดและการลงมือจีบหรือเติมไฟ',work:'ในการงาน เน้นความริเริ่มและความกล้าเสนอตัว',money:'ด้านการเงิน เน้นการหารายได้จากการลงมือทำ'},
+Cups:{th:'ถ้วย',el:'น้ำ',love:'ในความรัก ความรู้สึกคือหัวใจของเรื่องนี้ จงสื่อสารอย่างอ่อนโยน',work:'ในการงาน บรรยากาศและความสัมพันธ์กับคนรอบตัวมีผลมาก',money:'ด้านการเงิน ระวังใช้เงินตามอารมณ์'},
+Swords:{th:'ดาบ',el:'ลม',love:'ในความรัก การพูดคุยตรง ๆ และเหตุผลเป็นตัวแปรสำคัญ',work:'ในการงาน ใช้ความคิดวิเคราะห์และระวังการปะทะ',money:'ด้านการเงิน ตรวจตัวเลขและเงื่อนไขให้ละเอียด'},
+Pentacles:{th:'เหรียญ',el:'ดิน',love:'ในความรัก การกระทำที่สม่ำเสมอสำคัญกว่าคำหวาน',work:'ในการงาน ความละเอียดและสม่ำเสมอให้ผลจับต้องได้',money:'ด้านการเงิน เป็นเรื่องโดยตรงของไพ่ชุดนี้ วางแผนระยะยาวจะดี'}};
+const RANK_EN=['Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Page','Knight','Queen','King'];
+const RANK_TH=['เอซ','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า','สิบ','เด็กรับใช้','อัศวิน','ราชินี','ราชา'];
+const ROMAN=['0','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI'];
+const DECK=MAJOR.split('\n').map((l,i)=>{const[en,th,kw,up,rev,tip,sc,love,work,money]=l.split('|');return{id:i,en,th,kw,up,rev,tip,sc:+sc,love,work,money,suit:'Major',num:ROMAN[i]}});
+Object.entries(MINOR).forEach(([s,t])=>t.split('\n').forEach((l,i)=>{const[kw,up,rev,sc]=l.split('|'),m=SUITS[s];DECK.push({id:DECK.length,en:`${RANK_EN[i]} of ${s}`,th:`${RANK_TH[i]}${m.th}`,kw,up,rev,sc:+sc,love:m.love,work:m.work,money:m.money,suit:s,num:i<10?String(i+1):RANK_EN[i],tip:''})}));
+const $=s=>document.querySelector(s);
+const TOPICS={general:'ภาพรวม',love:'ความรัก',work:'การงาน / การเรียน',money:'การเงิน',health:'สุขภาพใจ'};
+const SPREADS=[
+{id:'one',name:'ไพ่ใบเดียว',desc:'คำตอบสั้น ๆ พร้อมแนวโน้มใช่หรือไม่',pos:['คำตอบของคุณ']},
+{id:'three',name:'อดีต ปัจจุบัน อนาคต',desc:'ดูเส้นทางของเรื่องนี้',pos:['อดีตที่ส่งผล','ปัจจุบัน','แนวโน้มอนาคต']},
+{id:'choice',name:'ทางเลือก',desc:'เมื่อกำลังลังเลสองทาง',pos:['สถานการณ์ตอนนี้','ทางเลือกที่ 1','ทางเลือกที่ 2','คำแนะนำ']},
+{id:'love',name:'ความสัมพันธ์',desc:'ตัวคุณ อีกฝ่าย และบทสรุป',pos:['ตัวคุณ','อีกฝ่าย','ความสัมพันธ์ตอนนี้','อุปสรรค','แนวโน้ม']},
+{id:'celtic',name:'กางเขนเซลติก',desc:'วิเคราะห์ละเอียดที่สุด',pos:['แก่นของเรื่อง','สิ่งที่ขวางหรือท้าทาย','รากฐานที่ซ่อนอยู่','อดีตที่เพิ่งผ่าน','เป้าหมายที่หวัง','อนาคตอันใกล้','ตัวคุณ','สภาพแวดล้อม','ความหวังและความกลัว','ผลลัพธ์']}];
+const SUIT_ICON={
+Wands:'<path d="M14 34 34 14M30 11l7 7M20 23l-5-2M27 30l-2-5"/>',
+Cups:'<path d="M14 13h20c0 10-4 15-10 15S14 23 14 13ZM24 28v8M17 37h14"/>',
+Swords:'<path d="M24 8l3 5v18h-6V13ZM16 31h16M24 31v9"/>',
+Pentacles:'<circle cx="24" cy="24" r="15"/><path d="m24 13 6 19-16-12h20L18 32Z"/>'};
+function glyph(c){
+ if(c.suit!=='Major')return `<svg viewBox="0 0 48 48">${SUIT_ICON[c.suit]}</svg>`;
+ const n=5+c.id%8,r=c.id%2?7:10;let p='';
+ for(let i=0;i<n*2;i++){const a=Math.PI*i/n-Math.PI/2,d=i%2?r:19;p+=`${(24+Math.cos(a)*d).toFixed(1)},${(24+Math.sin(a)*d).toFixed(1)} `}
+ return `<svg viewBox="0 0 48 48"><polygon points="${p}"/><circle cx="24" cy="24" r="${2+c.id%4}"/></svg>`}
+const face=(c,rev)=>`<div class="face s-${c.suit}${rev?' rev':''}"><span class="num">${c.num}</span>${glyph(c)}<span class="nm">${c.en}</span><span class="th">${c.th}</span></div>`;
+const esc=s=>s.replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const rand=n=>{const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n};
+function shuffle(){const a=DECK.map(c=>({id:c.id,rev:$('#useRev').checked&&rand(2)===1}));for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+let S={topic:'general',spread:'three',q:'',deck:[],picks:[],topicTouched:false},current=null;
+const spread=()=>SPREADS.find(s=>s.id===S.spread);
+function step(n){document.querySelectorAll('.step').forEach(e=>e.hidden=e.id!=='step'+n);document.querySelectorAll('.progress li').forEach((e,i)=>e.classList.toggle('on',i<n));window.scrollTo({top:0})}
+function chips(){
+ $('#topics').innerHTML=Object.entries(TOPICS).map(([k,v])=>`<button type="button" class="chip" data-t="${k}" aria-pressed="${S.topic===k}">${v}</button>`).join('');
+ $('#spreads').innerHTML=SPREADS.map(s=>`<button type="button" class="spread" data-s="${s.id}" aria-pressed="${S.spread===s.id}"><b>${s.name}</b><small>${s.pos.length} ใบ · ${s.desc}</small></button>`).join('')}
+function guess(q){if(/รัก|แฟน|คนคุย|ชอบเขา|โสด|แต่งงาน/.test(q))return'love';if(/งาน|เรียน|สอบ|อาชีพ|สมัคร|เจ้านาย|โปรเจก/.test(q))return'work';if(/เงิน|หนี้|ลงทุน|รายได้|ขายของ|ร้าน/.test(q))return'money';if(/สุขภาพ|เครียด|เหนื่อย|นอน/.test(q))return'health';return null}
+function drawTable(){
+ const p=spread().pos,left=p.length-S.picks.length;
+ $('#pickMsg').textContent=left?`เลือกอีก ${left} ใบ · ตำแหน่งถัดไป: ${p[S.picks.length]}`:'ครบแล้ว กดเปิดไพ่ได้เลย';
+ $('#slots').innerHTML=p.map((n,i)=>`<button type="button" class="slot${S.picks[i]!=null?' full':''}" data-i="${i}" ${S.picks[i]==null?'disabled':''} aria-label="${n}${S.picks[i]!=null?' แตะเพื่อคืนไพ่':''}"><span class="back"></span><small>${i+1}. ${n}</small></button>`).join('');
+ $('#fan').innerHTML=S.deck.map((c,i)=>`<button type="button" class="back${S.picks.includes(i)?' taken':''}" data-d="${i}" aria-label="ไพ่คว่ำใบที่ ${i+1}" ${S.picks.includes(i)||!left?'disabled':''}></button>`).join('');
+ $('#reveal').disabled=left>0}
+function reshuffle(){S.deck=shuffle();S.picks=[];drawTable();const f=$('#fan');f.classList.remove('mix');void f.offsetWidth;f.classList.add('mix')}
+const topicLine=(c,t)=>t==='love'||t==='work'||t==='money'?c[t]:t==='health'?(c.sc>0?'ใจมีแรงดี เป็นจังหวะเหมาะกับการดูแลตัวเองต่อเนื่อง':c.sc<0?'ใจอาจแบกอะไรหนักอยู่ ให้พักและคุยกับคนที่ไว้ใจ':'ลองฟังร่างกายและจัดเวลาพักให้พอ'):'';
+function summary(r){
+ const cs=r.cards.map(x=>({c:DECK[x.id],rev:x.rev})),n=cs.length;
+ const score=cs.reduce((a,x,i)=>a+(x.rev?(x.c.sc>0?0:x.c.sc<0?-.3:-.3):x.c.sc)*(i===n-1?2:1),0)/(n+1);
+ const tone=score>.35?['แนวโน้มดี','พลังโดยรวมเปิดทางให้เรื่องนี้ ลงมือด้วยความมั่นใจได้']:score<-.2?['ควรระวัง','มีแรงต้านหรือเรื่องค้างอยู่ ชะลอ ตรวจสอบ แล้วค่อยเดินต่อ']:['ยังก้ำกึ่ง','ผลยังเปลี่ยนได้ตามการตัดสินใจของคุณ'];
+ let out=[`<b>${tone[0]}</b> ${tone[1]}`];
+ const maj=cs.filter(x=>x.c.suit==='Major').length;
+ if(n>1&&maj/n>=.5)out.push(`มีไพ่ชุดใหญ่ ${maj} จาก ${n} ใบ เรื่องนี้เป็นจุดเปลี่ยนสำคัญของชีวิตช่วงนี้`);
+ const count={};cs.forEach(x=>x.c.suit!=='Major'&&(count[x.c.suit]=(count[x.c.suit]||0)+1));
+ const top=Object.entries(count).sort((a,b)=>b[1]-a[1])[0];
+ if(top&&top[1]>1)out.push(`ธาตุ${SUITS[top[0]].el}เด่น (ไพ่${SUITS[top[0]].th} ${top[1]} ใบ) ${{Wands:'ขับเคลื่อนด้วยพลังและการลงมือ',Cups:'อารมณ์และความสัมพันธ์เป็นแกนหลัก',Swords:'ความคิด การสื่อสาร และความขัดแย้งเป็นแกนหลัก',Pentacles:'เรื่องจับต้องได้ เงิน งาน และความมั่นคงเป็นแกนหลัก'}[top[0]]}`);
+ const rv=cs.filter(x=>x.rev).length;if(n>1&&rv/n>=.5)out.push('ไพ่กลับหัวหลายใบ มีพลังที่ติดขัดข้างใน ควรสะสางใจตัวเองก่อน');
+ const last=cs[n-1];out.push(`<b>คำแนะนำ:</b> ${last.c.tip||(last.rev?'แก้จุดที่ติดขัดก่อน: '+last.c.rev:'ใช้พลังของไพ่ใบสุดท้ายนี้: '+last.c.up)}`);
+ return{tone:tone[0],html:out.map(x=>`<p>${x}</p>`).join('')}}
+function render(r){
+ current=r;const sp=SPREADS.find(s=>s.id===r.spread),s=summary(r);
+ let yn='';if(sp.id==='one'){const x=r.cards[0],c=DECK[x.id],v=x.rev?(c.sc>0?0:c.sc):c.sc;yn=`<div class="yn">ใช่หรือไม่: <b>${v>0?'ใช่':v<0?'ยังไม่ใช่':'ยังไม่แน่ชัด'}</b></div>`}
+ $('#result').innerHTML=`<p class="meta">${TOPICS[r.topic]} · ${sp.name}</p><h2>${r.q?'“'+esc(r.q)+'”':'คำทำนายภาพรวมของคุณ'}</h2>${yn}`+
+ r.cards.map((x,i)=>{const c=DECK[x.id],t=topicLine(c,r.topic);return `<article style="--d:${Math.min(i,5)*.15}s">${face(c,x.rev)}<div><p class="meta">${i+1}. ${sp.pos[i]}</p><h3>${c.th} <span>${c.en} · ${x.rev?'กลับหัว':'หัวตั้ง'}</span></h3><p class="kw">${c.kw}</p><p>${x.rev?c.rev:c.up}</p>${t?`<p><b>${TOPICS[r.topic]}:</b> ${x.rev&&c.suit==='Major'?'พลังด้านนี้ยังติดขัด เมื่อคลี่คลายแล้ว: ':''}${t}</p>`:''}</div></article>`}).join('')+
+ `<section class="sum"><h3>สรุปคำทำนาย</h3>${s.html}${r.topic==='health'?'<p class="meta">ไพ่ไม่ใช่การวินิจฉัย หากมีอาการหรือกังวลเรื่องสุขภาพ ควรพบแพทย์หรือผู้เชี่ยวชาญ</p>':''}</section>`;
+ step(3)}
+const KEY='tarot-history';let mem=[];
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||mem}catch{return mem}};
+const save=h=>{mem=h;try{localStorage.setItem(KEY,JSON.stringify(h))}catch{}};
+function history_(){const h=load();$('#histList').innerHTML=h.length?h.map((r,i)=>`<button type="button" class="hist" data-h="${i}"><b>${r.q?esc(r.q):'ดูดวงภาพรวม'}</b><small>${new Date(r.at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})} · ${TOPICS[r.topic]} · ${r.cards.map(x=>DECK[x.id].th).join(', ')}</small></button>`).join(''):'<p class="meta">ยังไม่มีประวัติ ดูดวงครั้งแรกแล้วผลจะมาอยู่ที่นี่</p>';$('#clear').hidden=!h.length}
+let filter='all';
+function library(){const q=$('#search').value.trim().toLowerCase();const list=DECK.filter(c=>(filter==='all'||c.suit===filter)&&(!q||(c.en+c.th+c.kw).toLowerCase().includes(q)));$('#lib').innerHTML=list.map(c=>`<button type="button" class="libc" data-c="${c.id}">${face(c)}</button>`).join('')||'<p class="meta">ไม่พบไพ่ ลองคำอื่น</p>'}
+function view(v){document.querySelectorAll('.view').forEach(e=>e.hidden=e.id!=='v-'+v);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));if(v==='history')history_()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.v)view(d.v);
+ else if(d.t){S.topic=d.t;S.topicTouched=true;chips()}
+ else if(d.s){S.spread=d.s;chips()}
+ else if(d.d!=null){if(S.picks.length<spread().pos.length){S.picks.push(+d.d);const y=$('#fan').scrollTop;drawTable();$('#fan').scrollTop=y}}
+ else if(d.i!=null){S.picks.splice(+d.i,1);drawTable()}
+ else if(d.h!=null){render(load()[+d.h]);view('read')}
+ else if(d.f){filter=d.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));library()}
+ else if(d.c!=null){const c=DECK[+d.c];$('#detail').innerHTML=`${face(c)}<h3>${c.th} <span>${c.en}</span></h3><p class="kw">${c.kw}</p><p><b>หัวตั้ง:</b> ${c.up}</p><p><b>กลับหัว:</b> ${c.rev}</p><p><b>ความรัก:</b> ${c.love}</p><p><b>การงาน:</b> ${c.work}</p><p><b>การเงิน:</b> ${c.money}</p><button type="button" class="btn" id="close">ปิด</button>`;$('#modal').showModal()}
+ else if(b.id==='close')$('#modal').close();
+ else if(b.id==='go'){S.q=$('#q').value.trim();reshuffle();step(2)}
+ else if(b.id==='shuf')reshuffle();
+ else if(b.id==='auto'){const n=spread().pos.length;while(S.picks.length<n){const i=rand(78);if(!S.picks.includes(i))S.picks.push(i)}drawTable()}
+ else if(b.id==='back1')step(1);
+ else if(b.id==='reveal'){const r={at:Date.now(),q:S.q,topic:S.topic,spread:S.spread,cards:S.picks.map(i=>S.deck[i])};save([r,...load()].slice(0,30));render(r)}
+ else if(b.id==='again'){$('#q').value='';S.topicTouched=false;S.topic='general';chips();step(1)}
+ else if(b.id==='copy'){const sp=SPREADS.find(s=>s.id===current.spread);const t=`ดูดวงไพ่ทาโร่\n${current.q||'ภาพรวม'}\n`+current.cards.map((x,i)=>{const c=DECK[x.id];return`${i+1}. ${sp.pos[i]}: ${c.th} (${x.rev?'กลับหัว':'หัวตั้ง'}) ${x.rev?c.rev:c.up}`}).join('\n')+`\nสรุป: ${summary(current).tone}`;
+  const fail=()=>{const a=$('#copyBox');a.hidden=false;a.value=t;a.select()};navigator.clipboard?navigator.clipboard.writeText(t).then(()=>b.textContent='คัดลอกแล้ว',fail):fail();setTimeout(()=>b.textContent='คัดลอกผล',2000)}
+ else if(b.id==='clear'){if(b.dataset.sure){save([]);delete b.dataset.sure;b.textContent='ลบประวัติทั้งหมด';history_()}else{b.dataset.sure=1;b.textContent='กดอีกครั้งเพื่อยืนยันการลบ'}}
+});
+$('#q').addEventListener('input',e=>{if(!S.topicTouched){S.topic=guess(e.target.value)||'general';chips()}});
+$('#search').addEventListener('input',library);
+chips();library();view('read');step(1);
+</script>
 </body>
 </html>
