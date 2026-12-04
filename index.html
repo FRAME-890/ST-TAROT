@@ -20,8 +20,8 @@ button{font:inherit;color:inherit;cursor:pointer}button:disabled{cursor:default}
 nav,.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 nav{border-bottom:1px solid var(--line);margin-bottom:24px}nav button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px}nav button[aria-current=true]{border-color:var(--star);color:var(--star)}
 .progress{display:flex;gap:8px;list-style:none;padding:0;margin:0 0 24px;font-size:.8rem;color:var(--mute)}.progress li{flex:1;border-top:3px solid var(--line);padding-top:4px}.progress li.on{border-color:var(--star);color:var(--ink)}
-.step,.view{display:flex;flex-direction:column;gap:16px}
-textarea,input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.step,.view,.stack{display:flex;flex-direction:column;gap:16px}
+textarea,input[type=search],#fq{width:100%;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
 .chip,.btn{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 16px}
 .btn.main{background:var(--star);border-color:var(--star);color:var(--sky);font-weight:600;padding:10px 28px}.btn:disabled{opacity:.45}
 [aria-pressed=true]{border-color:var(--star)!important;box-shadow:inset 0 0 0 1px var(--star);color:var(--star)}
@@ -40,7 +40,9 @@ textarea,input[type=search]{width:100%;font:inherit;color:var(--ink);background:
 .sum,.yn{background:var(--panel);border:1px solid var(--star);border-radius:12px;padding:16px}.yn{text-align:center}.yn b{color:var(--star);font-size:1.4rem}
 #lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}.libc{background:none;border:0;padding:0}.libc .face{width:100%;height:100%}
 dialog{color:var(--ink);background:var(--panel);border:1px solid var(--star);border-radius:14px;width:min(440px,calc(100% - 32px));padding:20px}dialog::backdrop{background:#040821cc}dialog .face{margin:0 auto 12px}
-@media(max-width:480px){#result article{grid-template-columns:minmax(0,1fr)}#result article>.face{margin:auto}}
+#slots{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--sky);padding-block:8px}
+.ex .chip{font-size:.82rem;padding:3px 12px}.msg{white-space:pre-wrap;margin:8px 0;overflow-wrap:anywhere}.msg.me{color:var(--star);text-align:right}#follow{display:flex;gap:8px}#fq{min-width:0;padding:8px 12px}
+@media(max-width:480px){.slot,.slot:not(.full)::before{width:56px}.slot:not(.full)::before{height:84px}.slot small{font-size:.62rem}#result article{grid-template-columns:minmax(0,1fr)}#result article>.face{margin:auto}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <main>
@@ -50,7 +52,9 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--star);bor
 <ol class="progress"><li>ตั้งคำถาม</li><li>เลือกไพ่</li><li>คำทำนาย</li></ol>
 <section class="step" id="step1">
 <label for="q"><h2>คุณอยากถามอะไร</h2></label>
+<div class="row left"><button type="button" class="btn" id="daily">เปิดไพ่ประจำวัน</button></div>
 <textarea id="q" rows="3" maxlength="200" placeholder="เช่น งานที่กำลังทำอยู่จะไปได้ดีไหม (เว้นว่างได้ถ้าอยากดูภาพรวม)"></textarea>
+<div class="row left ex"><button type="button" class="chip" data-ex="ความรักช่วงนี้จะเป็นอย่างไร">ความรักช่วงนี้จะเป็นอย่างไร</button><button type="button" class="chip" data-ex="งานที่ทำอยู่จะไปได้ดีไหม">งานที่ทำอยู่จะไปได้ดีไหม</button><button type="button" class="chip" data-ex="การเงินเดือนหน้าเป็นอย่างไร">การเงินเดือนหน้าเป็นอย่างไร</button></div>
 <h3>หมวดคำถาม</h3><div class="row left" id="topics"></div>
 <h3>รูปแบบการวางไพ่</h3><div class="spreads" id="spreads"></div>
 <label><input type="checkbox" id="useRev" checked> ใช้ไพ่กลับหัวด้วย</label>
@@ -63,6 +67,7 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--star);bor
 </section>
 <section class="step" id="step3" hidden>
 <div id="result"></div>
+<section class="sum" id="ai" hidden><h3>ให้ AI ตีความตามคำถามของคุณ</h3><p class="meta">คำถามและไพ่จะถูกส่งให้ Claude และใช้โควตาของผู้ที่กด</p><div id="aiLog" aria-live="polite"></div><p class="meta" id="aiNote"></p><button type="button" class="btn main" id="aiGo">ตีความด้วย AI</button><form id="follow" hidden><input id="fq" maxlength="200" placeholder="ถามต่อจากไพ่ชุดนี้" aria-label="ถามต่อ"><button class="btn" id="send">ถาม</button></form></section>
 <textarea id="copyBox" rows="6" hidden aria-label="ข้อความผลทำนาย"></textarea>
 <div class="row"><button type="button" class="btn" id="copy">คัดลอกผล</button><button type="button" class="btn main" id="again">ถามคำถามใหม่</button></div>
 </section>
@@ -72,7 +77,7 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--star);bor
 <div class="row"><button type="button" class="chip" data-f="all" aria-pressed="true">ทั้งหมด</button><button type="button" class="chip" data-f="Major">ชุดใหญ่</button><button type="button" class="chip" data-f="Wands">ไม้เท้า</button><button type="button" class="chip" data-f="Cups">ถ้วย</button><button type="button" class="chip" data-f="Swords">ดาบ</button><button type="button" class="chip" data-f="Pentacles">เหรียญ</button></div>
 <div id="lib"></div>
 </div>
-<div class="view" id="v-history" hidden><p class="meta">เก็บ 30 ครั้งล่าสุดไว้ในเบราว์เซอร์ของเครื่องนี้</p><div class="view" id="histList"></div><div class="row"><button type="button" class="btn" id="clear">ลบประวัติทั้งหมด</button></div></div>
+<div class="view" id="v-history" hidden><p class="meta">เก็บ 30 ครั้งล่าสุดไว้ในเบราว์เซอร์ของเครื่องนี้</p><div class="stack" id="histList"></div><div class="row"><button type="button" class="btn" id="clear">ลบประวัติทั้งหมด</button></div></div>
 <p class="meta" style="text-align:center;margin-top:32px">คำทำนายเพื่อความบันเทิงและการทบทวนตัวเอง การตัดสินใจยังเป็นของคุณ</p>
 <dialog id="modal"><div id="detail"></div></dialog>
 </main>
@@ -167,6 +172,65 @@ const RANK_TH=['เอซ','สอง','สาม','สี่','ห้า','ห�
 const ROMAN=['0','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI'];
 const DECK=MAJOR.split('\n').map((l,i)=>{const[en,th,kw,up,rev,tip,sc,love,work,money]=l.split('|');return{id:i,en,th,kw,up,rev,tip,sc:+sc,love,work,money,suit:'Major',num:ROMAN[i]}});
 Object.entries(MINOR).forEach(([s,t])=>t.split('\n').forEach((l,i)=>{const[kw,up,rev,sc]=l.split('|'),m=SUITS[s];DECK.push({id:DECK.length,en:`${RANK_EN[i]} of ${s}`,th:`${RANK_TH[i]}${m.th}`,kw,up,rev,sc:+sc,love:m.love,work:m.work,money:m.money,suit:s,num:i<10?String(i+1):RANK_EN[i],tip:''})}));
+// ความรัก|การงาน|การเงิน (เรียงตามชุดและลำดับไพ่)
+const EXTRA={
+Wands:`ประกายรักครั้งใหม่หรือไฟเก่าติดอีกครั้ง|ได้เริ่มงานที่ปลุกไฟในตัว|ช่องทางรายได้ใหม่จากไอเดีย
+คิดเรื่องอนาคตของความสัมพันธ์|ถึงเวลาวางแผนก้าวถัดไป|วางแผนก่อนขยับเงินก้อน
+ความสัมพันธ์ขยับไปข้างหน้า หรือรักระยะไกลมีข่าว|ลูกค้าหรือโอกาสจากที่ไกลเข้ามา|สิ่งที่ลงทุนไว้เริ่มตอบแทน
+มีเรื่องน่ายินดี ความรักมั่นคงขึ้น|ฉลองความสำเร็จของทีม|การเงินนิ่งพอให้ผ่อนคลายได้
+ทะเลาะกันบ่อยหรือมีคู่แข่ง|คู่แข่งเยอะ ต้องโชว์จุดแข็ง|รายจ่ายหลายทางแย่งกัน จัดลำดับก่อน
+ความรักได้รับการยอมรับจากคนรอบข้าง|ได้คำชมหรือชนะการแข่งขัน|ผลตอบแทนจากความสำเร็จมาถึง
+ต้องปกป้องความรักจากแรงกดดัน|รักษาตำแหน่งและกล้าแสดงความเห็น|กันเงินไว้ อย่าใจอ่อนกับคำขอ
+ข้อความและนัดหมายมาไว|งานเดินเร็ว มีข่าวหรือการเดินทาง|เงินหมุนเร็ว มีทั้งเข้าและออก
+ยังระวังใจเพราะเคยเจ็บ|ฮึดอีกนิดก่อนจบงาน|ประคองสภาพคล่องอย่างระมัดระวัง
+แบกความสัมพันธ์อยู่ฝ่ายเดียว|งานล้นมือ ต้องกระจายงาน|ภาระค่าใช้จ่ายหนัก ตัดสิ่งไม่จำเป็น
+มีคนส่งสัญญาณสนใจอย่างสนุกสนาน|ข่าวดีหรือโอกาสทดลองสิ่งใหม่|ไอเดียหาเงินเล็ก ๆ น่าลอง
+รักร้อนแรงแต่ต้องดูความจริงจัง|เปลี่ยนงานหรือรุกโปรเจกต์อย่างกล้า|อย่าทุ่มเงินเพราะความตื่นเต้น
+เสน่ห์แรง กล้าเป็นตัวเอง|โดดเด่นและประสานคนได้ดี|มั่นใจจัดการเงินของตัวเองได้
+คู่ที่เป็นผู้นำ หรือความรักที่มีทิศทาง|เหมาะนำทีมหรือเริ่มกิจการ|มองการลงทุนระยะยาวอย่างมีวิสัยทัศน์`,
+Cups:`ความรักใหม่หรือความรู้สึกล้นใจ|ได้งานที่ทำแล้วอิ่มใจ|มีเรื่องเงินที่ทำให้ยิ้มได้
+ใจตรงกัน เหมาะเริ่มหรือกระชับความสัมพันธ์|หุ้นส่วนหรือคู่งานที่เข้าขา|ตกลงเรื่องเงินกันได้อย่างยุติธรรม
+เจอคนถูกใจผ่านเพื่อนหรืองานสังสรรค์|ทีมสนุกและช่วยเหลือกัน|ระวังค่าสังสรรค์
+เริ่มเฉยชา ลองเติมสิ่งใหม่|หมดแรงจูงใจ แต่มีข้อเสนอที่ควรดู|อย่ามองข้ามช่องทางที่คนยื่นให้
+เสียใจกับเรื่องที่ผ่านมา ยังมีคนอยู่ข้างคุณ|ผิดหวังกับผลงาน แต่ยังกู้ได้|มีเงินหายหรือเสียดาย ดูสิ่งที่ยังเหลือ
+คนเก่าหรือความทรงจำกลับมา|งานเก่าหรือคนรู้จักพาโอกาสมา|อาจได้ของขวัญหรือความช่วยเหลือ
+หลายตัวเลือกจนสับสน ดูการกระทำจริง|อย่าฝันหลายทางพร้อมกัน เลือกหนึ่ง|ระวังภาพฝันเรื่องรวยเร็ว
+ใจอยากถอยจากสิ่งที่ไม่เติมเต็ม|มองหาเส้นทางที่มีความหมายกว่า|ยอมทิ้งบางอย่างเพื่อตั้งหลักใหม่
+สมหวังและพอใจในรัก|ได้ผลลัพธ์อย่างที่อยาก|การเงินน่าพอใจ ให้รางวัลตัวเองได้พอดี
+ความรักอบอุ่นแบบครอบครัว|ที่ทำงานเป็นเหมือนบ้าน|มั่นคงพอดูแลคนที่รัก
+มีคำสารภาพหรือข้อความน่ารัก|ไอเดียสร้างสรรค์เข้ามา|ข่าวดีเรื่องเงินก้อนเล็ก
+มีคนเข้ามาอย่างโรแมนติก|ได้คำเชิญหรือข้อเสนองาน|อ่านข้อเสนอให้ครบก่อนตอบรับ
+เข้าใจกันโดยไม่ต้องพูดมาก|งานดูแลผู้คนไปได้ดี|ใจดีได้ แต่อย่าให้เกินกำลัง
+รักที่นิ่งและเป็นผู้ใหญ่|คุมบรรยากาศทีมได้ดี|ตัดสินเรื่องเงินด้วยใจที่สงบ`,
+Swords:`พูดความจริงแล้วความสัมพันธ์ชัดขึ้น|ความคิดเฉียบ แก้ปัญหาได้|เห็นภาพการเงินตามจริง
+ลังเลระหว่างสองใจหรือยังไม่คุยกัน|การตัดสินใจค้างอยู่ หาข้อมูลเพิ่ม|เลื่อนการเลือกจนกว่าตัวเลขจะครบ
+อาจมีคำพูดหรือเรื่องที่ทำให้เจ็บ|คำวิจารณ์แรง แยกประเด็นจากอารมณ์|มีค่าใช้จ่ายที่ทำให้ใจหาย
+พักความสัมพันธ์ให้ใจได้หายใจ|ลาพักหรือชะลอก่อนหมดแรง|หยุดใช้จ่ายใหญ่ชั่วคราว
+เถียงชนะแต่เสียใจกัน|การเมืองในงาน เลือกศึกที่คุ้ม|ระวังเสียเปรียบหรือถูกเอาเปรียบ
+ผ่านช่วงยากไปด้วยกันหรือเดินออกมา|ย้ายทีมหรือเปลี่ยนที่ที่สงบกว่า|ค่อย ๆ ออกจากปัญหาเงิน
+อาจมีความลับ คุยให้โปร่งใส|ปกป้องไอเดียและตรวจคนร่วมงาน|ระวังมิจฉาชีพหรือเงื่อนไขซ่อน
+รู้สึกอึดอัดแต่ยังมีทางพูด|ติดกรอบ ลองขอความช่วยเหลือ|มีทางแก้ที่ยังไม่ได้มอง
+คิดมากเรื่องเขา ถามตรง ๆ ดีกว่าเดา|เครียดเรื่องงาน แตกเป็นขั้นเล็ก ๆ|กังวลเรื่องเงิน จดออกมาให้เห็นจริง
+บทที่เจ็บกำลังจบ|งานหรือแผนเดิมถึงทางตัน เริ่มใหม่ได้|หยุดความเสียหายแล้วตั้งต้นใหม่
+สืบรู้ใจกัน แต่อย่าเชื่อคำลือ|เรียนรู้ไวและถามเก่ง|เช็กข้อมูลก่อนจ่าย
+ความสัมพันธ์ดำเนินไวและตรงเกิน|เร่งลุยได้ แต่ตรวจรายละเอียด|อย่าตัดสินใจเรื่องเงินในนาทีเดียว
+ต้องการความซื่อตรงและพื้นที่ส่วนตัว|ใช้เหตุผลและตั้งขอบเขตงาน|ตัดรายจ่ายอย่างเด็ดขาด
+คุยกันด้วยเหตุผลและให้เกียรติ|เหมาะงานวิเคราะห์และเจรจา|ปรึกษาผู้รู้แล้วตัดสินตามข้อมูล`,
+Pentacles:`รักที่มีอนาคตจับต้องได้|ข้อเสนองานหรือจุดเริ่มกิจการ|รายได้หรือโอกาสใหม่เข้ามา
+แบ่งเวลาให้ความรักท่ามกลางความยุ่ง|รับหลายงาน ต้องจัดคิว|หมุนเงินได้ถ้าจดครบ
+ช่วยกันสร้างความสัมพันธ์|ฝีมือได้รับการเห็นค่าในทีม|ร่วมมือแล้วรายได้ดีขึ้น
+หวงและกลัวเสียจนตึง|รักษาตำแหน่งแต่เปิดรับของใหม่|ออมเก่ง ระวังตึงเกินจนพลาดโอกาส
+รู้สึกถูกทิ้ง ลองเปิดปากขอกำลังใจ|ช่วงงานฝืด อย่าลังเลขอความช่วยเหลือ|เงินตึง คุมรายจ่ายและหาตัวช่วย
+ดูแลกันอย่างเท่าเทียม|ได้พี่เลี้ยงหรือการสนับสนุน|มีการช่วยเหลือ คืนเงิน หรือแบ่งปัน
+ค่อย ๆ บ่มความสัมพันธ์|ผลงานต้องใช้เวลา ประเมินระหว่างทาง|รอผลลงทุนและทบทวน
+ใส่ใจรายละเอียดเล็ก ๆ ของกัน|ฝึกทักษะแล้วจะก้าวหน้า|รายได้โตจากความขยัน
+มีความสุขกับตัวเอง จะรักก็เพราะอยากรัก|ทำงานอิสระได้ดี|สบายขึ้นจากน้ำพักน้ำแรง
+คิดเรื่องบ้านและอนาคตร่วมกัน|ความมั่นคงในองค์กรหรือกิจการครอบครัว|ทรัพย์สินระยะยาวเด่น
+รักเรียบ ๆ ที่เริ่มจากความจริงใจ|ได้เรียนหรือฝึกงานที่ต่อยอดได้|เริ่มออมหรือศึกษาการเงิน
+ช้าแต่เชื่อใจได้|ส่งงานสม่ำเสมอจนเป็นที่ไว้ใจ|ค่อยเก็บค่อยโตอย่างมั่นคง
+ดูแลกันด้วยการกระทำ|จัดการงานได้ครบและอบอุ่น|บริหารเงินบ้านได้ดี
+คู่ที่มั่นคงและพึ่งพาได้|ถึงระดับที่มีอำนาจและผลงาน|การเงินแข็งแรง ลงทุนอย่างรอบคอบ`};
+DECK.forEach(c=>{if(c.suit==='Major')return;const i=DECK.filter(x=>x.suit===c.suit).indexOf(c);[c.love,c.work,c.money]=EXTRA[c.suit].split('\n')[i].split('|')});
 const $=s=>document.querySelector(s);
 const TOPICS={general:'ภาพรวม',love:'ความรัก',work:'การงาน / การเรียน',money:'การเงิน',health:'สุขภาพใจ'};
 const SPREADS=[
@@ -221,9 +285,9 @@ function render(r){
  current=r;const sp=SPREADS.find(s=>s.id===r.spread),s=summary(r);
  let yn='';if(sp.id==='one'){const x=r.cards[0],c=DECK[x.id],v=x.rev?(c.sc>0?0:c.sc):c.sc;yn=`<div class="yn">ใช่หรือไม่: <b>${v>0?'ใช่':v<0?'ยังไม่ใช่':'ยังไม่แน่ชัด'}</b></div>`}
  $('#result').innerHTML=`<p class="meta">${TOPICS[r.topic]} · ${sp.name}</p><h2>${r.q?'“'+esc(r.q)+'”':'คำทำนายภาพรวมของคุณ'}</h2>${yn}`+
- r.cards.map((x,i)=>{const c=DECK[x.id],t=topicLine(c,r.topic);return `<article style="--d:${Math.min(i,5)*.15}s">${face(c,x.rev)}<div><p class="meta">${i+1}. ${sp.pos[i]}</p><h3>${c.th} <span>${c.en} · ${x.rev?'กลับหัว':'หัวตั้ง'}</span></h3><p class="kw">${c.kw}</p><p>${x.rev?c.rev:c.up}</p>${t?`<p><b>${TOPICS[r.topic]}:</b> ${x.rev&&c.suit==='Major'?'พลังด้านนี้ยังติดขัด เมื่อคลี่คลายแล้ว: ':''}${t}</p>`:''}</div></article>`}).join('')+
+ r.cards.map((x,i)=>{const c=DECK[x.id],t=topicLine(c,r.topic);return `<article style="--d:${Math.min(i,5)*.15}s">${face(c,x.rev)}<div><p class="meta">${i+1}. ${sp.pos[i]}</p><h3>${c.th} <span>${c.en} · ${x.rev?'กลับหัว':'หัวตั้ง'}</span></h3><p class="kw">${c.kw}</p><p>${x.rev?c.rev:c.up}</p>${t?`<p><b>${TOPICS[r.topic]}:</b> ${x.rev&&r.topic!=='health'?'พลังด้านนี้ยังติดขัด เมื่อคลี่คลายแล้ว: ':''}${t}</p>`:''}</div></article>`}).join('')+
  `<section class="sum"><h3>สรุปคำทำนาย</h3>${s.html}${r.topic==='health'?'<p class="meta">ไพ่ไม่ใช่การวินิจฉัย หากมีอาการหรือกังวลเรื่องสุขภาพ ควรพบแพทย์หรือผู้เชี่ยวชาญ</p>':''}</section>`;
- step(3)}
+ $("#copyBox").hidden=true;aiBox();step(3)}
 const KEY='tarot-history';let mem=[];
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||mem}catch{return mem}};
 const save=h=>{mem=h;try{localStorage.setItem(KEY,JSON.stringify(h))}catch{}};
@@ -241,6 +305,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.f){filter=d.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));library()}
  else if(d.c!=null){const c=DECK[+d.c];$('#detail').innerHTML=`${face(c)}<h3>${c.th} <span>${c.en}</span></h3><p class="kw">${c.kw}</p><p><b>หัวตั้ง:</b> ${c.up}</p><p><b>กลับหัว:</b> ${c.rev}</p><p><b>ความรัก:</b> ${c.love}</p><p><b>การงาน:</b> ${c.work}</p><p><b>การเงิน:</b> ${c.money}</p><button type="button" class="btn" id="close">ปิด</button>`;$('#modal').showModal()}
  else if(b.id==='close')$('#modal').close();
+ else if(d.ex){$('#q').value=d.ex;S.topicTouched=false;S.topic=guess(d.ex)||'general';chips()}
+ else if(b.id==='daily'){daily()}
  else if(b.id==='go'){S.q=$('#q').value.trim();reshuffle();step(2)}
  else if(b.id==='shuf')reshuffle();
  else if(b.id==='auto'){const n=spread().pos.length;while(S.picks.length<n){const i=rand(78);if(!S.picks.includes(i))S.picks.push(i)}drawTable()}
@@ -253,7 +319,35 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 });
 $('#q').addEventListener('input',e=>{if(!S.topicTouched){S.topic=guess(e.target.value)||'general';chips()}});
 $('#search').addEventListener('input',library);
+function daily(){const day=new Date().toLocaleDateString('en-CA'),q='ไพ่ประจำวัน '+new Date().toLocaleDateString('th-TH',{dateStyle:'long'});
+ let r=load().find(x=>x.day===day);if(!r){const c=shuffle()[0];r={at:Date.now(),day,q,topic:'general',spread:'one',cards:[c]};save([r,...load()].slice(0,30))}render(r)}
 chips();library();view('read');step(1);
+// ตีความด้วย AI: แสดงเฉพาะเมื่อหน้าเว็บเปิดใน claude.ai ที่รองรับ
+let sample=null,ctl=null;
+function aiPrompt(r){const sp=SPREADS.find(s=>s.id===r.spread);return `คุณเป็นนักอ่านไพ่ทาโร่ที่อบอุ่นและตรงไปตรงมา ตอบเป็นภาษาไทยธรรมดา ไม่ใช้ markdown ความยาว 3-5 ย่อหน้าสั้น
+ตอบคำถามของผู้ถามโดยตรง เชื่อมไพ่แต่ละใบเข้าด้วยกัน จบด้วยสิ่งที่ทำได้จริง 2-3 อย่าง ห้ามฟันธงเรื่องสุขภาพ กฎหมาย หรือการลงทุน และบอกว่าไพ่เป็นเครื่องมือทบทวนตัวเอง
+ถ้าคำถามสื่อถึงการอยากตายหรือทำร้ายตัวเอง ให้หยุดทำนาย ตอบด้วยความห่วงใย และแนะนำสายด่วนสุขภาพจิต 1323 หรือ 1669 หากอยู่ในอันตราย
+หมวด: ${TOPICS[r.topic]}
+คำถาม: ${r.q||'(ไม่ได้ระบุ ขอภาพรวม)'}
+ไพ่:
+${r.cards.map((x,i)=>{const c=DECK[x.id];return `${i+1}. ตำแหน่ง ${sp.pos[i]}: ${c.en} (${x.rev?'กลับหัว':'หัวตั้ง'}) ${x.rev?c.rev:c.up}`}).join('\n')}`}
+const store=()=>save(load().map(x=>x.at===current.at?current:x));
+function aiBox(){if(ctl)ctl.abort();ctl=null;const box=$('#ai');box.hidden=!sample;if(!sample||!current)return;
+ const log=current.ai||[];$('#aiLog').innerHTML=log.map(m=>`<div class="msg ${m.me?'me':''}">${esc(m.t)}</div>`).join('');
+ $('#aiGo').hidden=log.length>0;$('#follow').hidden=!log.length;$('#aiNote').textContent=''}
+async function ask(follow){
+ if(ctl)return;const r=current,log=[...(r.ai||[])];if(follow)log.push({me:true,t:follow});
+ const msgs=[{role:'user',content:aiPrompt(r)},...log.map(m=>({role:m.me?'user':'assistant',content:m.t}))];
+ const mine=ctl=new AbortController();$('#aiGo').disabled=$('#send').disabled=true;$('#aiNote').textContent='กำลังอ่านไพ่ให้คุณ…';
+ if(follow)$('#aiLog').insertAdjacentHTML('beforeend',`<div class="msg me">${esc(follow)}</div>`);
+ const out=document.createElement('div');out.className='msg';$('#aiLog').append(out);
+ try{const res=await sample(msgs,{cache:false,signal:mine.signal,onText:({text})=>out.textContent=text});
+  out.textContent=res.text;r.ai=[...log,{t:res.text}];if(current===r){store();$('#aiGo').hidden=true;$('#follow').hidden=false;$('#fq').value='';$('#aiNote').textContent=''}}
+ catch(e){if(current===r&&!mine.signal.aborted){out.remove();if(follow)$('#aiLog').lastElementChild?.remove();$('#aiNote').textContent=e.code==='not_granted'?'ยังไม่ได้อนุญาตให้ใช้ AI คำทำนายด้านบนยังอ่านได้ตามปกติ':e.code==='rate_limited'?'ใช้งานถี่เกินไป รอสักครู่แล้วลองใหม่':'อ่านด้วย AI ไม่สำเร็จ ลองกดอีกครั้ง'}}
+ finally{if(ctl===mine)ctl=null;$('#aiGo').disabled=$('#send').disabled=false}}
+window.claude?.use?.('sample').then(s=>{sample=s;if(s&&current&&!$('#step3').hidden)aiBox()});
+$('#aiGo').addEventListener('click',()=>ask());
+$('#follow').addEventListener('submit',e=>{e.preventDefault();const v=$('#fq').value.trim();if(v)ask(v)});
 </script>
 </body>
 </html>
